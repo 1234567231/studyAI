@@ -203,7 +203,7 @@ th{color:var(--muted);font-weight:600;background:var(--bg);}
 </aside>
 
 <main class="main">
-<div class="topbar"><div><h1 id="ptitle">今日工作台</h1><div class="sub" id="psub"></div></div><div id="ptag"><span class="tag t-cyan">数据存本机</span></div></div>
+<div class="topbar"><div><h1 id="ptitle">今日工作台</h1><div class="sub" id="psub"></div></div><div id="ptag"><span class="tag t-gray" id="dbtag">数据存本机</span></div></div>
 <section class="page on" id="p-home"></section>
 <section class="page" id="p-plan"></section>
 <section class="page" id="p-kb"></section>
@@ -279,7 +279,34 @@ function seed(){
     points,tasks,reviews,wrongs,records,quiz:[]};
 }
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||seed();}catch(e){S=seed();}
-function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+
+/* ===== 阶段2：后端持久化（数据库优先，失败自动降级本地） ===== */
+const API_BASE=(location.protocol==='file:'?'http://127.0.0.1:8080':'')+'/api';
+let DB_ON=false, _pushTimer=null;
+function setDb(txt,cls){let e=$('#dbtag');if(e){e.textContent=txt;e.className='tag '+(cls||'t-gray');}}
+async function api(path,opt={}){
+  let ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),2500);
+  try{let r=await fetch(API_BASE+path,{...opt,signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}
+  finally{clearTimeout(timer);}
+}
+function pushState(){
+  clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(()=>{
+    api('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
+      .then(r=>{if(r&&r.code===0&&!DB_ON){DB_ON=true;setDb('数据库已连接','t-green');}})
+      .catch(()=>{if(DB_ON){DB_ON=false;setDb('数据存本机','t-gray');}});
+  },120);
+}
+async function syncFromServer(){
+  try{
+    let res=await api('/state');
+    if(res&&res.code===0&&res.data){
+      S=res.data;localStorage.setItem(KEY,JSON.stringify(S));
+      DB_ON=true;setDb('数据库已连接','t-green');render();toast('已从数据库载入学习数据');
+    }else if(res&&res.code===0){pushState();} // 后端首次为空，回写本地数据
+  }catch(e){setDb('数据存本机','t-gray');}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));pushState();}
 
 /* 计算 */
 function mastery(p){if(!p.first)return 0;let a=0,n=0;if(p.self){a+=p.self/5*100;n++;}if(p.acc){a+=p.acc;n++;}if(p.recall){a+=p.recall;n++;}return n?Math.round(a/n):0;}
@@ -555,6 +582,7 @@ document.addEventListener('click',e=>{
 });
 
 render();
+syncFromServer();
 </script>
 </body>
 </html>
