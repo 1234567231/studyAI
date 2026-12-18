@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-通过 WorkBuddy 内置 GitHub MCP 代理，把项目文件逐文件推送到 GitHub。
+把项目文件一次性提交到 GitHub main 分支（PAT + Git Data API）。
+
+特点:
+  - 走 api.github.com（本机直连 github.com 常超时），稳定可靠。
+  - 每次以本地 git tracked 文件构建完整 tree 提交，远程多余文件会被自动清理。
+  - Token 从环境变量 GITHUB_TOKEN 或 ~/.workbuddy/github_pat.txt 读取，绝不入库、不打日志。
+
 用法:
-  python gh_push.py "提交信息"
-  python gh_push.py "提交信息" --files docs/a.html sql/schema.sql
-说明:
-  - 凭证从环境变量 CODEBUDDY_MCP_CONFIG 读取，不落盘、不入库。
-  - 默认推送 git 已追踪(tracked)的全部文本文件；--files 可指定相对项目根路径。
-  - 走 create_or_update_file（Contents API），对已存在文件先 get_file_contents 取 sha。
-  - 前置条件：GitHub 连接器对该仓库具备 Contents 写权限，否则返回 403
-    "Resource not accessible by integration"，需在连接器授权中勾选该仓库写权限。
+  python scripts/gh_push.py "提交信息"
 """
 import os, sys, json, subprocess, urllib.request
 
@@ -17,54 +16,41 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWNER = "1234567231"
 REPO = "studyAI"
 BRANCH = "main"
+API = "https://api.github.com"
 
 
-def get_session():
-    cfg = json.loads(os.environ["CODEBUDDY_MCP_CONFIG"])
-    gh = cfg["mcpServers"]["github"]
-    headers = dict(gh["headers"])
-    headers["Content-Type"] = "application/json"
-    headers["Accept"] = "application/json, text/event-stream"
-    url = gh["url"]
-
-    def post(payload, sid=None):
-        h = dict(headers)
-        if sid:
-            h["Mcp-Session-Id"] = sid
-        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=h, method="POST")
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return r.headers.get("Mcp-Session-Id"), r.read().decode("utf-8", "replace")
-
-    sid, _ = post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                   "params": {"protocolVersion": "2024-11-05", "capabilities": {},
-                              "clientInfo": {"name": "wb-gh-push", "version": "1.0"}}})
-    post({"jsonrpc": "2.0", "method": "notifications/initialized"}, sid)
-    return sid, post
+def load_token():
+    if os.environ.get("GITHUB_TOKEN"):
+        return os.environ["GITHUB_TOKEN"].strip()
+    p = os.path.join(os.path.expanduser("~"), ".workbuddy", "github_pat.txt")
+    if os.path.isfile(p):
+        return open(p, encoding="utf-8").read().strip()
+    raise RuntimeError("未找到 GITHUB_TOKEN，也未找到 ~/.workbuddy/github_pat.txt")
 
 
-def call(post, sid, rid, name, args):
-    _, body = post({"jsonrpc": "2.0", "id": rid, "method": "tools/call",
-                    "params": {"name": name, "arguments": args}}, sid)
-    data = json.loads(body.split("data: ", 1)[1].strip())
-    if "error" in data:
-        raise RuntimeError(json.dumps(data["error"], ensure_ascii=False))
-    res = data["result"]
-    txt = res.get("content", [{}])[0].get("text", "")
-    if res.get("isError"):
-        raise RuntimeError(txt)
-    return txt
+TOKEN = load_token()
 
 
-def collect_files(explicit=None):
-    if explicit:
-        paths = explicit
-    else:
-        out = subprocess.check_output(
-            ["git", "-c", "core.quotepath=false", "ls-files"],
-            cwd=ROOT, text=True, encoding="utf-8")
-        paths = [p for p in out.splitlines() if p.strip()]
+def req(method, path, body=None):
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+    headers = {"Authorization": "Bearer " + TOKEN,
+               "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28",
+               "User-Agent": "wb-gh-push"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    r = urllib.request.Request(API + path, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(r, timeout=60) as resp:
+        raw = resp.read().decode("utf-8", "replace")
+        return resp.status, (json.loads(raw) if raw.strip() else {})
+
+
+def collect_files():
+    out = subprocess.check_output(
+        ["git", "-c", "core.quotepath=false", "ls-files"],
+        cwd=ROOT, text=True, encoding="utf-8")
     files = []
-    for p in paths:
+    for p in [x for x in out.splitlines() if x.strip()]:
         fp = os.path.join(ROOT, p)
         if not os.path.isfile(fp):
             continue
@@ -73,52 +59,31 @@ def collect_files(explicit=None):
         except UnicodeDecodeError:
             print("SKIP binary:", p)
             continue
-        files.append({"path": p.replace("\\", "/"), "content": content})
+        files.append((p.replace("\\", "/"), content))
     return files
-
-
-def get_sha(post, sid, rid, path):
-    """返回远程文件 blob sha；不存在返回 None。"""
-    _, body = post({"jsonrpc": "2.0", "id": rid, "method": "tools/call",
-                    "params": {"name": "get_file_contents",
-                               "arguments": {"owner": OWNER, "repo": REPO, "path": path, "ref": BRANCH}}}, sid)
-    data = json.loads(body.split("data: ", 1)[1].strip())
-    res = data.get("result", {})
-    if res.get("isError"):
-        return None
-    try:
-        return json.loads(res["content"][0]["text"])["sha"]
-    except Exception:
-        return None
 
 
 def main():
     msg = sys.argv[1] if len(sys.argv) > 1 else "更新项目文件"
-    explicit = None
-    if "--files" in sys.argv:
-        i = sys.argv.index("--files")
-        explicit = [a for a in sys.argv[i + 1:] if not a.startswith("--")]
-    files = collect_files(explicit)
-    print("PUSHING", len(files), "files:", ", ".join(f["path"] for f in files))
-    sid, post = get_session()
-    rid = 10
-    ok = 0
-    for f in files:
-        rid += 1
-        args = {"owner": OWNER, "repo": REPO, "branch": BRANCH,
-                "path": f["path"], "content": f["content"], "message": msg}
-        sha = get_sha(post, sid, rid, f["path"])
-        rid += 1
-        if sha:
-            args["sha"] = sha
-        try:
-            res = call(post, sid, rid, "create_or_update_file", args)
-            ok += 1
-            print("OK  ", f["path"])
-        except Exception as e:
-            print("FAIL", f["path"], str(e)[:300])
-            raise
-    print("DONE", ok, "/", len(files))
+    files = collect_files()
+    print("FILES", len(files), ":", ", ".join(p for p, _ in files))
+
+    _, ref = req("GET", f"/repos/{OWNER}/{REPO}/git/ref/heads/{BRANCH}")
+    head_sha = ref["object"]["sha"]
+
+    entries = []
+    for path, content in files:
+        _, blob = req("POST", f"/repos/{OWNER}/{REPO}/git/blobs",
+                      {"content": content, "encoding": "utf-8"})
+        entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]})
+
+    # 不传 base_tree：以完整快照建树，自动删除远程多余文件
+    _, tree = req("POST", f"/repos/{OWNER}/{REPO}/git/trees", {"tree": entries})
+    _, commit = req("POST", f"/repos/{OWNER}/{REPO}/git/commits",
+                    {"message": msg, "tree": tree["sha"], "parents": [head_sha]})
+    _, updated = req("PATCH", f"/repos/{OWNER}/{REPO}/git/refs/heads/{BRANCH}",
+                     {"sha": commit["sha"], "force": False})
+    print("PUSHED commit", commit["sha"][:12], "->", updated["object"]["sha"][:12])
 
 
 if __name__ == "__main__":
