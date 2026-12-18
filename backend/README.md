@@ -12,7 +12,8 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 ```
 - 默认 profile=`h2`，连接串是 `jdbc:h2:file:./data/kaoyan;...AUTO_SERVER=TRUE`。
 - 数据落在 `backend/data/kaoyan.mv.db`，**关网页、重启服务都不丢**（不是内存库）。
-- 自动建表并幂等插入科目/章节。访问 `http://localhost:8080/api/stats/overview` 验证。
+- 自动建表并幂等插入科目/章节。浏览器打开 `http://127.0.0.1:8080/` 用系统；`http://localhost:8080/api/stats/overview` 验证接口。
+- **静态首页**：`src/main/resources/static/index.html` 由 `启动后端.bat` 每次启动前从 `frontend/index.html` 自动同步（单文件无外部依赖）。手动启动时若前端改过而没走 bat，先手动 copy 一次再启动。
 - 注意：本机环境可能注入端口，务必显式加 `--server.port=8080`（64980 被 WorkBuddy 占用）。
 
 ### 方式 B：MySQL（可选，正式部署）
