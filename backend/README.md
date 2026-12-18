@@ -22,18 +22,18 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 $env:APP_PROFILE="mysql"; $env:MYSQL_PWD="你的密码"; mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 ```
 
-## 启用 AI 助手（阶段 3）
+## 启用 AI 助手（阶段 3，已配好）
 
-AI 默认未启用；不启用时其它功能完全正常。启用只需一步——设置服务端环境变量后重启：
+**双击 `启动系统.bat` 即可**——`启动后端.bat` 会自动读取项目外的 `~/.workbuddy/kaoyan_ai_key.txt`，设为服务端环境变量 `AI_API_KEY` 后启动。Key 已配置并实测跑通。
+
+手动启动时若要带 Key：
 
 ```powershell
-$env:AI_API_KEY = "sk-你的Key"      # 必填，DeepSeek 平台 platform.deepseek.com 创建
-$env:AI_BASE_URL = "https://api.deepseek.com"   # 可选，默认就是它
-$env:AI_MODEL = "deepseek-flash"                 # 可选，默认
+$env:AI_API_KEY = (Get-Content "$env:USERPROFILE\.workbuddy\kaoyan_ai_key.txt" -Raw).Trim()
 mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 ```
 
-- **Key 只从环境变量/服务端配置读取，绝不进前端、数据库或日志**。前端页面看不到 Key，只调 `/api/ai/*`。
+- **Key 存项目外 `~/.workbuddy/kaoyan_ai_key.txt`，只从服务端环境变量读取，绝不进前端、数据库、日志或代码库**。前端页面看不到 Key，只调 `/api/ai/*`。Key 失效或换厂商时覆盖该文件（或改 `AI_BASE_URL`/`AI_MODEL`）后重启即可。
 - 换任何 OpenAI 兼容厂商（智谱 GLM、通义千问、豆包、OpenAI 等）：改 `AI_BASE_URL` 与 `AI_MODEL` 即可，无需改代码。
 - DeepSeek 思考模式默认关闭（更快更省 token）；非 DeepSeek 厂商自动忽略该字段。
 - 费用：DeepSeek API 按量计费，个人用量每月通常不到 1 元；网页版/App 聊天免费。
@@ -46,12 +46,14 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 | POST | `/api/state` | 覆盖保存完整状态 |
 | POST | `/api/review/generate` | 手动触发生成到期复习任务（与定时任务同一逻辑） |
 | GET | `/api/stats/overview` | 学习统计（时长/打卡/完成率/四科进度/薄弱点，全程序计算） |
+| GET | `/api/stats/report?range=day\|week\|month` | 阶段4：日(近7天)/周(近8周)/月(近6月)报告，含趋势/科目分布/掌握度分布/薄弱点/错因 |
 | GET | `/api/meta/subjects` | 科目列表 |
 | GET | `/api/meta/chapters?subjectId=` | 章节列表 |
 | GET | `/api/meta/points?subjectId=&chapterId=` | 知识点列表 |
 | POST/PUT | `/api/meta/points` | 知识点增改 |
 | GET | `/api/ai/status` | AI 是否已配置（前端据此显示就绪/未启用） |
 | POST | `/api/ai/chat` | AI 对话，body `{action, question, pointId}` |
+| POST | `/api/ai/report-summary` | 阶段4：基于前端算好的真实统计写文字总结，body 直接是统计对象；AI 不改动任何数字 |
 | GET | `/api/ai/history` | 最近的 AI 对话记录 |
 
 ## 设计说明
@@ -60,3 +62,4 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 - **复习调度**：每天 21:00 扫描到期知识点，幂等生成复习任务；应用启动时也跑一次便于验证。
 - **AI 上下文装配**：`AiService` 把考研目标 + 当前知识点内容 + 自评/正确率/主动回忆 + 相关错题拼进 prompt；统计数字由 Java 算，不让 AI 编造；生成内容提示用户核查纠错。
 - **AI 边界与降级**：Key 只在服务端；未配 Key 或调用失败时返回友好提示（code=0），学习记录/复习/错题/统计等普通功能完全不受影响。
+- **阶段4 报告统计**：`StatsService.report` 按真实记录聚合日/周/月；前端 `calcReport` 口径与后端一致（已交叉验证 8 项数字完全相同），后端不可用时离线也能算。AI 报告总结只接收程序算好的数字，系统提示词显式禁止改动/推算/编造。

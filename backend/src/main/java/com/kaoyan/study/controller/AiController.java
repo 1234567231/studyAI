@@ -29,6 +29,12 @@ public class AiController {
         return R.ok(aiService.chat(action, question, pointId));
     }
 
+    /** 阶段4：基于真实统计生成文字总结，body 直接是统计对象 */
+    @PostMapping("/report-summary")
+    public R<Map<String, Object>> reportSummary(@RequestBody Map<String, Object> body) {
+        return R.ok(aiService.summarizeReport(body));
+    }
+
     @GetMapping("/history")
     public R<List<Map<String, Object>>> history(@RequestParam(defaultValue = "40") int limit) {
         return R.ok(aiService.history(limit));

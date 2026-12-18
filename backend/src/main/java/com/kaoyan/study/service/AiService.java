@@ -47,6 +47,7 @@ public class AiService {
         Map.entry("compare", "列出当前知识点最容易混淆的2-3组概念，逐一对比它们的区别与联系。"),
         Map.entry("wrongTrain", "根据下方相关错题，分析用户的错误原因，指出薄弱点，并出2道针对性的变式题。"),
         Map.entry("summarize", "总结当前知识点所在章节的重点框架、核心考点与常见命题方式。"),
+        Map.entry("reportSummary", "根据下方【学习报告真实统计】写一段学习总结：先客观陈述数据反映的情况，再给出具体可执行的下一步建议。语气平和克制，不夸张鼓励。严禁改动、编造或推算任何数字，只引用给定数字。"),
         Map.entry("free", "回答用户关于当前知识点的具体问题。")
     );
 
@@ -83,6 +84,36 @@ public class AiService {
             res.put("degraded", true);
             return res;
         }
+    }
+
+    /**
+     * 阶段4：学习报告文字总结。数字全部来自前端按真实记录算好传来的 stats，
+     * AI 只在数字之上写文字建议，绝不参与计算、编造或改动数字。
+     */
+    public Map<String, Object> summarizeReport(Map<String, Object> stats) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (!props.configured()) {
+            res.put("answer", UNCONFIGURED);
+            res.put("degraded", true);
+            return res;
+        }
+        String dataJson;
+        try { dataJson = om.writeValueAsString(stats == null ? Map.of() : stats); }
+        catch (Exception e) { dataJson = "{}"; }
+        String sys = ACTIONS.get("reportSummary")
+            + "\n\n【重要】下面的统计数字由系统程序根据用户真实学习记录计算，你只能原样引用，"
+            + "不得自行加减、推算、估计或编造任何数字；不确定的项就不要提。";
+        try {
+            String answer = callModel(sys, "【学习报告真实统计（程序计算）】\n" + dataJson, "请基于以上真实数据写学习总结。");
+            res.put("answer", answer);
+            res.put("degraded", false);
+            saveConversation("reportSummary", null, "生成学习报告文字总结", answer);
+        } catch (Exception e) {
+            log.warn("报告总结 AI 调用失败: {}", e.getMessage());
+            res.put("answer", "AI 总结暂时不可用（" + shortMsg(e) + "）。所有统计数字仍可正常查看，不影响学习功能。");
+            res.put("degraded", true);
+        }
+        return res;
     }
 
     /** 装配上下文：科目 / 章节 / 知识点档案 / 掌握度 / 相关错题 / 薄弱点 */

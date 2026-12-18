@@ -5,6 +5,7 @@ import com.kaoyan.study.service.StatsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -19,5 +20,11 @@ public class StatsController {
     @GetMapping("/overview")
     public R<Map<String, Object>> overview() {
         return R.ok(statsService.overview());
+    }
+
+    /** 阶段4：日/周/月报告，range=day|week|month */
+    @GetMapping("/report")
+    public R<Map<String, Object>> report(@RequestParam(defaultValue = "day") String range) {
+        return R.ok(statsService.report(range));
     }
 }
