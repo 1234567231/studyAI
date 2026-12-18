@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 考研学习管理系统 · 数据库 ER 图（V1.0）</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+body{margin:0;background:#f5f7fb;color:#1e293b;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:13px;line-height:1.6;}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px;}
+h1{margin:0 0 6px;font-size:22px;}
+.sub{color:#64748b;font-size:13px;margin-bottom:18px;}
+.card{background:#fff;border:1px solid #e5e9f2;border-radius:12px;padding:18px 20px;margin-bottom:16px;}
+.card h2{margin:0 0 12px;font-size:15px;}
+.diagram{overflow-x:auto;}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 14px;font-size:12px;margin-top:12px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #f1f5f9;}
+th{color:#64748b;background:#fafbfd;font-weight:600;}
+code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:11px;}
+.mermaid{text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>数据库 ER 图 · 11 张表</h1>
+  <div class="sub">AI 考研学习管理系统 V1.0 ｜ 22408（数学二 / 英语二 / 政治 / 408）｜ 对应建表脚本 sql/schema.sql</div>
+  <div class="card">
+    <h2>实体关系图</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+erDiagram
+    SUBJECT ||--o{ CHAPTER : "包含"
+    SUBJECT ||--o{ KNOWLEDGE_POINT : "归属"
+    CHAPTER ||--o{ KNOWLEDGE_POINT : "下设"
+    STUDY_PLAN ||--o{ STUDY_TASK : "拆分为"
+    KNOWLEDGE_POINT ||--o{ STUDY_TASK : "对应"
+    STUDY_TASK ||--o{ STUDY_RECORD : "产生"
+    KNOWLEDGE_POINT ||--o{ STUDY_RECORD : "记录"
+    KNOWLEDGE_POINT ||--o{ REVIEW_TASK : "生成多次"
+    KNOWLEDGE_POINT ||--o{ QUESTION : "关联多题"
+    QUESTION ||--o{ WRONG_QUESTION : "成为错题"
+    QUESTION ||--o{ QUIZ_RECORD : "被作答"
+    REVIEW_TASK ||--o{ QUIZ_RECORD : "触发作答"
+    SUBJECT ||--o{ AI_CONVERSATION : "上下文"
+    KNOWLEDGE_POINT ||--o{ AI_CONVERSATION : "关联"
+
+    SUBJECT {
+        bigint id PK
+        varchar code UK "M2/E2/408/POL"
+        varchar name
+        tinyint status "政治先停用"
+    }
+    CHAPTER {
+        bigint id PK
+        bigint subject_id FK
+        bigint parent_id FK "多级"
+        varchar name
+        tinyint level
+    }
+    KNOWLEDGE_POINT {
+        bigint id PK
+        bigint subject_id FK
+        bigint chapter_id FK
+        varchar name
+        varchar study_status "未学习~熟练掌握"
+        decimal mastery_score "程序综合计算"
+        date next_review_date "预留"
+        int interval_days "预留SM-2"
+        decimal ease_factor "预留"
+    }
+    STUDY_PLAN {
+        bigint id PK
+        bigint parent_id FK
+        varchar level "LONG/MONTH/WEEK/DAY"
+        varchar title
+        date start_date
+        date end_date
+        varchar created_by "恒为USER"
+    }
+    STUDY_TASK {
+        bigint id PK
+        bigint plan_id FK
+        bigint knowledge_point_id FK
+        date plan_date
+        varchar status
+        varchar source "USER/AI"
+        tinyint confirmed_by_user "AI任务需确认"
+    }
+    STUDY_RECORD {
+        bigint id PK
+        bigint task_id FK
+        bigint knowledge_point_id FK
+        date study_date
+        int duration_minutes
+        tinyint self_rating
+    }
+    REVIEW_TASK {
+        bigint id PK
+        bigint knowledge_point_id FK
+        date review_date
+        varchar review_reason
+        int interval_step "1/3/7/14/30"
+        varchar status "PENDING/DONE/OVERDUE"
+        varchar result
+    }
+    QUESTION {
+        bigint id PK
+        bigint subject_id FK
+        bigint knowledge_point_id FK
+        varchar type
+        varchar source "真题/教材/AI生成"
+        json options
+        text answer
+        tinyint verified "人工核查"
+    }
+    WRONG_QUESTION {
+        bigint id PK
+        bigint question_id FK
+        bigint knowledge_point_id FK
+        int wrong_count
+        varchar error_reason
+        tinyint is_resolved
+    }
+    QUIZ_RECORD {
+        bigint id PK
+        bigint question_id FK
+        bigint review_task_id FK
+        text user_answer
+        tinyint is_correct
+        decimal score
+    }
+    AI_CONVERSATION {
+        bigint id PK
+        bigint subject_id FK
+        bigint knowledge_point_id FK
+        json context "上下文快照"
+        varchar role "USER/ASSISTANT"
+        text content
+    }
+      </pre>
+    </div>
+    <div class="note">若网络不可用导致上方图未渲染，下方「关系清单」是完整的纯文字备份。本图与 <code>sql/schema.sql</code> 一一对应。</div>
+  </div>
+  <div class="card">
+    <h2>关系清单（文字备份）</h2>
+    <table><thead><tr><th>父表</th><th>子表</th><th>关系</th><th>说明</th></tr></thead><tbody>
+      <tr><td>subject</td><td>chapter</td><td>1 : N</td><td>一科多章，支持多级父子章节</td></tr>
+      <tr><td>chapter / subject</td><td>knowledge_point</td><td>1 : N</td><td>知识点归属章节与科目</td></tr>
+      <tr><td>study_plan</td><td>study_task</td><td>1 : N</td><td>计划拆成每日任务</td></tr>
+      <tr><td>knowledge_point</td><td>study_task</td><td>1 : N</td><td>任务可关联知识点</td></tr>
+      <tr><td>study_task / knowledge_point</td><td>study_record</td><td>1 : N</td><td>学习流水，只增不覆盖</td></tr>
+      <tr><td>knowledge_point</td><td>review_task</td><td>1 : N</td><td>一个知识点产生多次复习</td></tr>
+      <tr><td>knowledge_point</td><td>question</td><td>1 : N</td><td>一个知识点关联多道题</td></tr>
+      <tr><td>question</td><td>wrong_question</td><td>1 : 1~N</td><td>答错进入错题本，记错因与次数</td></tr>
+      <tr><td>question / review_task</td><td>quiz_record</td><td>1 : N</td><td>每次作答留痕</td></tr>
+      <tr><td>subject / knowledge_point</td><td>ai_conversation</td><td>1 : N</td><td>保存上下文快照与对话</td></tr>
+    </tbody></table>
+    <div class="note"><b>设计要点：</b>① 当前状态(knowledge_point) 与历史流水(study_record / quiz_record / review_task) 分离；② study_task.source 区分用户计划与 AI 辅助，confirmed_by_user 控制 AI 任务需确认；③ question.verified 支持 AI 题目人工核查纠错；④ knowledge_point 与 review_task 预留 interval_days / ease_factor / next_review_date，便于 P1 平滑升级间隔重复算法。</div>
+  </div>
+</div>
+<script>mermaid.initialize({startOnLoad:true, theme:'neutral'});</script>
+</body>
+</html>

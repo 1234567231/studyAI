@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 考研学习管理系统 · 开发计划表</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#ffffff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--blue-bg:#eff6ff;--green:#16a34a;--green-bg:#f0fdf4;--amber:#d97706;--amber-bg:#fffbeb;--purple:#7c3aed;--purple-bg:#f5f3ff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.7;}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px;}
+  header{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px;}
+  h1{margin:0 0 6px;font-size:24px;font-weight:600;color:var(--ink);}
+  .sub{color:var(--muted);font-size:14px;margin:0;}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+  .chip{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;background:var(--blue-bg);color:var(--blue);border:1px solid #dbeafe;}
+  .chip.g{background:var(--green-bg);color:var(--green);border-color:#bbf7d0;}
+  .chip.a{background:var(--amber-bg);color:var(--amber);border-color:#fde68a;}
+  .notice{margin-top:20px;border-radius:12px;padding:14px 18px;border:1px solid #fde68a;background:var(--amber-bg);}
+  .notice b{color:var(--amber);}
+  .notice p{margin:4px 0;}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+  .role{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--card);}
+  .role h3{margin:0 0 8px;font-size:15px;font-weight:600;}
+  .role ul{margin:0;padding-left:20px;color:#334155;}
+  .role li{margin:3px 0;}
+  .role.me h3{color:var(--blue);}
+  .role.you h3{color:var(--purple);}
+  .progress-card{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .progress-card .label{font-weight:600;white-space:nowrap;}
+  .bar{flex:1;min-width:200px;height:10px;background:#e9eef6;border-radius:999px;overflow:hidden;}
+  .bar>i{display:block;height:100%;width:0;background:var(--green);border-radius:999px;transition:width .25s;}
+  .pct{font-weight:600;color:var(--green);white-space:nowrap;}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;}
+  .btn:hover{border-color:var(--blue);color:var(--blue);}
+  section.stage{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .stage-head{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .stage-head .t{display:flex;align-items:center;gap:10px;}
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;color:#fff;}
+  .b0{background:#64748b}.b1{background:var(--blue)}.b2{background:var(--purple)}.b3{background:var(--amber)}.b4{background:var(--green)}.bp{background:#0891b2}
+  .stage-head h2{margin:0;font-size:16px;font-weight:600;}
+  .stage-goal{color:var(--muted);font-size:13px;margin:4px 0 0;}
+  .stage-meta{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap;}
+  .stage-meta b{display:block;color:var(--ink);font-size:13px;font-weight:600;}
+  table{width:100%;border-collapse:collapse;}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #eef2f7;vertical-align:top;}
+  th{font-size:12px;font-weight:600;color:var(--muted);background:#fafbfd;}
+  tr:last-child td{border-bottom:none;}
+  td.id{color:var(--muted);font-family:ui-monospace,Consolas,monospace;width:52px;}
+  td.task{width:auto;}
+  td.task b{font-weight:600;color:var(--ink);}
+  td.task .desc{display:block;color:var(--muted);font-size:12px;margin-top:2px;}
+  td.owner{width:92px;white-space:nowrap;}
+  td.output{width:250px;color:#334155;font-size:13px;}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap;}
+  .tag.me{background:var(--blue-bg);color:var(--blue);}
+  .tag.you{background:var(--purple-bg);color:var(--purple);}
+  .tag.both{background:var(--green-bg);color:var(--green);}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);cursor:pointer;margin-top:3px;}
+  td.chk{width:36px;text-align:center;}
+  .gate{margin:0;padding:11px 22px;background:#f8fafc;border-top:1px dashed var(--line);font-size:12px;color:var(--muted);}
+  .gate b{color:var(--ink);}
+  .kbd{background:#eef2f7;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:11px;font-family:ui-monospace,Consolas,monospace;}
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12px;}
+  @media(max-width:760px){.split{grid-template-columns:1fr;}td.output{width:auto;}th:nth-child(4),td:nth-child(4){display:none;}}
+  @media print{body{background:#fff;}.btn{display:none;}section.stage{break-inside:avoid;}.wrap{padding:0;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>AI 考研学习管理系统 · 开发计划表</h1>
+  <p class="sub">V1.0 MVP ｜ 交由此刻起分阶段交付，勾选即可跟踪进度（自动保存在本机浏览器）</p>
+  <div class="meta">
+    <span class="chip">22408</span>
+    <span class="chip">数学二（高数 + 线代）</span>
+    <span class="chip">英语二</span>
+    <span class="chip">408 计算机统考</span>
+    <span class="chip a">政治：后期接入</span>
+    <span class="chip g">第一版试点：408 数据结构</span>
+  </div>
+  <div class="notice">
+    <p><b>科目已更正：</b>原方案写的「数学一、英语一」有误，统一改为 <b>数学二、英语二</b>。特别注意 <b>数学二不考概率论与数理统计</b>，知识库只建高等数学、线性代数，避免白建内容。</p>
+    <p><b>时间请先确认：</b>按通常口径，「2027 年入学」的考研初试在 <b>2026 年 12 月下旬</b>（也就是这几天）；若你指的是 <b>2027 年 12 月初试（2028 入学）</b>，则时间充裕、可按本表推进。请确认后我们再定节奏——若初试在即，应优先刷题，本系统改为考后建设。</p>
+  </div>
+</header>
+
+<div class="split">
+  <div class="role me">
+    <h3>我来做（小助）</h3>
+    <ul>
+      <li>页面原型、ER 图、建表 SQL、开发任务拆分</li>
+      <li>前后端全部代码、接口、复习调度与统计逻辑</li>
+      <li>AI 服务端封装、上下文装配、试题/讲解生成</li>
+      <li>排查报错、联调、按你的反馈迭代</li>
+    </ul>
+  </div>
+  <div class="role you">
+    <h3>你来做（储志凌）</h3>
+    <ul>
+      <li>确认需求、原型与每阶段验收</li>
+      <li>核对 408 知识点等真实内容是否准确</li>
+      <li>提供大模型 API Key（仅填在服务端配置）</li>
+      <li>在 IDEA 运行、点测反馈，并录入真实学习数据</li>
+    </ul>
+  </div>
+</div>
+
+<div class="progress-card">
+  <span class="label">总进度</span>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="pct" id="pct">0%</span>
+  <span style="color:var(--muted);font-size:12px;" id="count"></span>
+  <button class="btn" onclick="resetAll()">清空勾选</button>
+  <button class="btn" onclick="window.print()">打印</button>
+</div>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge b0">0</span><div><h2>设计准备</h2><p class="stage-goal">先定清蓝图，避免边写边改</p></div></div>
+    <div class="stage-meta"><b>1~2 天</b>交付：原型 + ER 图 + 任务表</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="0.0"></td><td class="id">0.0</td><td class="task"><b>确认考试初试日期</b><span class="desc">决定开发是否现在启动，还是考后再做</span></td><td class="owner"><span class="tag both">共同</span></td><td class="output">明确时间口径与开发上限</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="0.1"></td><td class="id">0.1</td><td class="task"><b>六个页面原型设计</b><span class="desc">首页 / 计划 / 知识库 / AI 助手 / 复习中心 / 报告</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">HTML 原型，你确认布局与交互</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="0.2"></td><td class="id">0.2</td><td class="task"><b>数据库 ER 图与 11 张表定稿</b><span class="desc">预留复习算法字段、区分用户计划与 AI 任务、备份方案</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">ER 图 + MySQL 建表 SQL</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="0.3"></td><td class="id">0.3</td><td class="task"><b>项目目录结构与规范</b><span class="desc">前后端目录、命名、Git 初始化</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">可提交的空工程骨架</td></tr>
+    </tbody>
+  </table>
+  <div class="gate"><b>阶段关卡：</b>你确认原型与表结构后再进入开发，避免返工。</div>
+</section>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge b1">1</span><div><h2>最小闭环（纯前端 + 本地存储）</h2><p class="stage-goal">先验证「会不会真的每天用」，不上后端，最快见效</p></div></div>
+    <div class="stage-meta"><b>3~5 天</b>交付：可直接打开使用的网页版</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="1.1"></td><td class="id">1.1</td><td class="task"><b>Vue 3 + Vite 工程与页面布局</b><span class="desc">路由、侧边栏、基础样式</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">可运行的空壳系统</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.2"></td><td class="id">1.2</td><td class="task"><b>408 数据结构知识树</b><span class="desc">先建前 3 章真实知识点档案（状态、掌握度、关联）</span></td><td class="owner"><span class="tag both">共同</span></td><td class="output">知识树页面，内容由你核对</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.3"></td><td class="id">1.3</td><td class="task"><b>学习计划管理</b><span class="desc">日/周/月计划增删改查、状态、预计时长</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">计划页</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.4"></td><td class="id">1.4</td><td class="task"><b>学习记录与任务完成</b><span class="desc">记录实际时长、学习内容、自我评价</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">记录保存成功</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.5"></td><td class="id">1.5</td><td class="task"><b>基础复习调度</b><span class="desc">固定间隔 1/3/7/14/30 天，自动到期、主动回忆模式</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">复习中心雏形</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.6"></td><td class="id">1.6</td><td class="task"><b>首页学习工作台</b><span class="desc">倒计时、今日计划、待复习、四科进度、薄弱点</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">首页一屏看清今日任务</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.7"></td><td class="id">1.7</td><td class="task"><b>本地持久化 + 一键导出备份</b><span class="desc">localStorage 存储，导出/导入 JSON</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">关网页数据不丢，可手动备份</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="1.8"></td><td class="id">1.8</td><td class="task"><b>真实试用 1~2 周并反馈</b><span class="desc">每天打开记录，检验是否融入备考习惯</span></td><td class="owner"><span class="tag you">你</span></td><td class="output">使用反馈；好用再进阶段 2</td></tr>
+    </tbody>
+  </table>
+  <div class="gate"><b>阶段关卡（对应验收 1~7、13 前半）：</b>能建计划、管数据结构知识点、记录学习、自动生成复习、查看今日待复习、关闭网页不丢数据。<span class="kbd">好用才继续投入后端</span></div>
+</section>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge b2">2</span><div><h2>后端与数据库持久化</h2><p class="stage-goal">接入 Spring Boot + MySQL，替换本地存储</p></div></div>
+    <div class="stage-meta"><b>1~2 周</b>交付：前后端联调通过</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="2.1"></td><td class="id">2.1</td><td class="task"><b>Spring Boot 后端工程</b><span class="desc">Java 17 + MyBatis-Plus + Maven</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">后端可启动</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.2"></td><td class="id">2.2</td><td class="task"><b>11 张表建表与实体/Mapper</b><span class="desc">按阶段 0 定稿 SQL 执行</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">MySQL 表结构就绪</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.3"></td><td class="id">2.3</td><td class="task"><b>核心 CRUD 接口</b><span class="desc">科目/章节/知识点/计划/任务/记录/复习</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">REST 接口 + Axios 联调</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.4"></td><td class="id">2.4</td><td class="task"><b>数据迁移</b><span class="desc">阶段 1 的本地数据导入 MySQL</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">历史记录无缝保留</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.5"></td><td class="id">2.5</td><td class="task"><b>Spring Scheduler 定时任务</b><span class="desc">每日自动生成到期复习任务</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">定时调度生效</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.6"></td><td class="id">2.6</td><td class="task"><b>题目与错题管理</b><span class="desc">作答提交、客观题判分、错因分类、重新练习</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">错题本可用</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="2.7"></td><td class="id">2.7</td><td class="task"><b>IDEA 运行与联调测试</b><span class="desc">你本地跑通并反馈问题</span></td><td class="owner"><span class="tag you">你</span></td><td class="output">本地运行成功</td></tr>
+    </tbody>
+  </table>
+  <div class="gate"><b>阶段关卡：</b>历史数据入库不丢、复习任务自动生成、错题可记录与重练。</div>
+</section>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge b3">3</span><div><h2>接入 AI 助手</h2><p class="stage-goal">服务端安全封装，带学习上下文回答问题</p></div></div>
+    <div class="stage-meta"><b>约 1 周</b>交付：AI 问答 + 出题 + 错题分析</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="3.1"></td><td class="id">3.1</td><td class="task"><b>服务端 AI 封装与 Key 配置</b><span class="desc">Key 只在后端配置，结构化 JSON 输出</span></td><td class="owner"><span class="tag both">共同</span></td><td class="output">你提供 Key，前端零暴露</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="3.2"></td><td class="id">3.2</td><td class="task"><b>上下文自动装配</b><span class="desc">科目/章节/知识点/状态/相关错题随问携带</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">不用每次重述背景</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="3.3"></td><td class="id">3.3</td><td class="task"><b>AI 问答 + 对话记录入库</b><span class="desc">讲解、辨析、快捷功能，保存历史</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">AI 助手页</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="3.4"></td><td class="id">3.4</td><td class="task"><b>练习题生成与人工核查</b><span class="desc">生成草稿，可编辑纠错后入库</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">出题功能</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="3.5"></td><td class="id">3.5</td><td class="task"><b>错题原因分析</b><span class="desc">结合错因分类给出针对性建议</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">错题分析</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="3.6"></td><td class="id">3.6</td><td class="task"><b>AI 失败降级测试</b><span class="desc">断网/Key 失效时普通功能照常</span></td><td class="owner"><span class="tag both">共同</span></td><td class="output">降级可用</td></tr>
+    </tbody>
+  </table>
+  <div class="gate"><b>阶段关卡（对应验收 8~9、13~14）：</b>AI 针对指定知识点作答、能出题、Key 不暴露、AI 挂了不影响学习管理。</div>
+</section>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge b4">4</span><div><h2>报告与 MVP 收尾</h2><p class="stage-goal">程序算数字、AI 写总结，完成第一版验收</p></div></div>
+    <div class="stage-meta"><b>约 1 周</b>交付：第一版 MVP</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="4.1"></td><td class="id">4.1</td><td class="task"><b>每日统计（纯程序计算）</b><span class="desc">时长、完成数、新学/复习数、正确率</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">统计逻辑，不交给 AI 编</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="4.2"></td><td class="id">4.2</td><td class="task"><b>每日 / 每周报告 + AI 文字总结</b><span class="desc">基于真实统计生成建议</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">报告页</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="4.3"></td><td class="id">4.3</td><td class="task"><b>ECharts 基础图表</b><span class="desc">学习时长趋势、掌握度分布</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">可视化</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="4.4"></td><td class="id">4.4</td><td class="task"><b>薄弱知识点统计</b><span class="desc">结合正确率、错因、复习表现</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">薄弱点列表</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="4.5"></td><td class="id">4.5</td><td class="task"><b>数据库备份与恢复</b><span class="desc">一键导出，防止一年数据丢失</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">备份/恢复功能</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="4.6"></td><td class="id">4.6</td><td class="task"><b>14 条验收标准逐条核对</b><span class="desc">你实测勾选，不通过项我修复</span></td><td class="owner"><span class="tag you">你</span></td><td class="output">验收通过</td></tr>
+    </tbody>
+  </table>
+  <div class="gate"><b>阶段关卡：</b>原方案第十章 14 条验收全部满足，第一版 MVP 完成。</div>
+</section>
+
+<section class="stage">
+  <div class="stage-head">
+    <div class="t"><span class="badge bp">P1 / P2</span><div><h2>MVP 之后的迭代路线</h2><p class="stage-goal">按需推进，不挤占备考时间</p></div></div>
+    <div class="stage-meta">稳定后再做</div>
+  </div>
+  <table>
+    <thead><tr><th class="chk"></th><th>编号</th><th>任务</th><th>负责</th><th>产出 / 验收</th></tr></thead>
+    <tbody>
+      <tr><td class="chk"><input type="checkbox" data-id="5.1"></td><td class="id">P1</td><td class="task"><b>408 其余三门</b><span class="desc">组成原理 / 操作系统 / 计算机网络</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">完整 408 知识库</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="5.2"></td><td class="id">P1</td><td class="task"><b>数学二知识点与每日知识卡片</b><span class="desc">高数 + 线代，公式推导、典型题</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">数学二模块</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="5.3"></td><td class="id">P1</td><td class="task"><b>英语二真题精读</b><span class="desc">真题优先，长难句、词汇、阅读逻辑</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">英语二模块</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="5.4"></td><td class="id">P1</td><td class="task"><b>月报 + 动态复习间隔</b><span class="desc">升级到间隔重复算法</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">更智能的复习</td></tr>
+      <tr><td class="chk"><input type="checkbox" data-id="5.5"></td><td class="id">P2</td><td class="task"><b>政治、RAG 资料检索、手机适配与提醒</b><span class="desc">后期按需接入</span></td><td class="owner"><span class="tag me">小助</span></td><td class="output">扩展能力</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>开发原则：不一次性生成整个项目 · 每完成一个模块就运行和测试 · 先基础业务再接 AI · 先 408 数据结构试点 · 不让开发挤占备考时间</footer>
+</div>
+<script>
+  var KEY = "kaoyan_plan_checks_v1";
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){ return {}; } }
+  function save(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
+  function refresh(){
+    var boxes = document.querySelectorAll('input[type=checkbox][data-id]');
+    var st = load(), done = 0;
+    boxes.forEach(function(b){
+      var on = !!st[b.getAttribute('data-id')];
+      b.checked = on; if(on) done++;
+    });
+    var pct = boxes.length ? Math.round(done / boxes.length * 100) : 0;
+    document.getElementById('bar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct + '%';
+    document.getElementById('count').textContent = done + ' / ' + boxes.length + ' 项';
+  }
+  document.querySelectorAll('input[type=checkbox][data-id]').forEach(function(b){
+    b.addEventListener('change', function(){
+      var st = load();
+      st[b.getAttribute('data-id')] = b.checked;
+      save(st); refresh();
+    });
+  });
+  function resetAll(){ save({}); refresh(); }
+  refresh();
+</script>
+</body>
+</html>

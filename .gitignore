@@ -1,0 +1,31 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+build/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# 本地环境与敏感配置（API Key 绝不入库）
+.env
+.env.*
+application-local.yml
+application-secret.yml
+*.key
+*.pem
+
+# 运行时数据
+*.log
+logs/
+data/*.db
+data/*.sqlite
+.DS_Store
+Thumbs.db
