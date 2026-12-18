@@ -179,6 +179,25 @@ th{color:var(--muted);font-weight:600;background:var(--bg);}
 .pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;background:var(--bg);color:var(--muted);margin:2px 3px 2px 0;}
 .theme-btn{background:var(--side2);border:1px solid var(--line);color:var(--side-sub);border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;}
 .theme-btn:hover{color:var(--side-strong);}
+.ai-shell{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:460px;}
+.ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.ai-ctx{font-size:12px;color:var(--muted);background:var(--purple-bg);border:1px solid var(--line);border-radius:9px;padding:6px 12px;}
+.ai-chat{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;}
+.msg{display:flex;gap:10px;margin-bottom:16px;}
+.msg .who{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;}
+.msg.user .who{background:var(--blue-bg);color:var(--blue-d);}
+.msg.bot .who{background:var(--purple-bg);color:var(--purple-d);}
+.msg .bubble{max-width:min(760px,86%);font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word;}
+.msg.user .bubble{background:var(--blue-bg);border-radius:4px 12px 12px 12px;padding:9px 13px;}
+.msg.bot .bubble{background:var(--bg);border-radius:12px 4px 12px 12px;padding:11px 14px;}
+.msg .bubble b{font-weight:600;}
+.ai-quick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+.ai-quick button{font-size:12px;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--blue-d);border-radius:9px;cursor:pointer;transition:.15s;}
+.ai-quick button:hover{background:var(--blue-bg);}
+.ai-input{display:flex;gap:10px;margin-top:12px;align-items:flex-end;}
+.ai-input textarea{flex:1;resize:none;min-height:46px;max-height:140px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:13px;background:var(--card);color:var(--ink);outline:none;font-family:inherit;}
+.ai-input textarea:focus{border-color:var(--blue);}
+.ai-warn{font-size:12px;color:var(--rose-d);background:var(--rose-bg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:10px;}
 @media(max-width:960px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2,.kbwrap{grid-template-columns:1fr}.side{width:190px}.main{padding:16px}.heat{grid-template-columns:repeat(10,1fr)}}
 </style>
 </head>
@@ -193,6 +212,7 @@ th{color:var(--muted);font-weight:600;background:var(--bg);}
     <a data-p="kb"><span class="ico">◈</span>知识库</a>
     <a data-p="review"><span class="ico">↻</span>复习中心</a>
     <a data-p="wrong"><span class="ico">✕</span>错题本</a>
+    <a data-p="ai"><span class="ico">✦</span>AI 助手</a>
     <a data-p="report"><span class="ico">▥</span>学习报告</a>
     <a data-p="settings"><span class="ico">⚙</span>设置与备份</a>
   </nav>
@@ -209,6 +229,7 @@ th{color:var(--muted);font-weight:600;background:var(--bg);}
 <section class="page" id="p-kb"></section>
 <section class="page" id="p-review"></section>
 <section class="page" id="p-wrong"></section>
+<section class="page" id="p-ai"></section>
 <section class="page" id="p-report"></section>
 <section class="page" id="p-settings"></section>
 </main>
@@ -343,11 +364,11 @@ function render(){
   $('#cd-date').textContent='初试日 '+S.settings.examDate;
   $('#cd-bar').style.width=Math.max(4,Math.min(100,Math.round((1-cd/400)*100)))+'%';
   const p=$('#nav a.on').dataset.p;
-  const titles={home:['今日工作台',prettyDate(today())],plan:['学习计划','长期 / 月 / 周 / 日计划与每日任务'],kb:['知识库','408 数据结构试点 · 知识点独立档案'],review:['复习中心','今日到期 / 逾期复习 · 主动回忆模式'],wrong:['错题本','记录错误原因，安排重练'],report:['学习报告','所有数字由程序根据真实记录计算'],settings:['设置与备份','考试日期、目标时长与数据备份']};
+  const titles={home:['今日工作台',prettyDate(today())],plan:['学习计划','长期 / 月 / 周 / 日计划与每日任务'],kb:['知识库','408 数据结构试点 · 知识点独立档案'],review:['复习中心','今日到期 / 逾期复习 · 主动回忆模式'],wrong:['错题本','记录错误原因，安排重练'],ai:['AI 助手','结合当前学习上下文讲解、出题、分析错题'],report:['学习报告','所有数字由程序根据真实记录计算'],settings:['设置与备份','考试日期、目标时长与数据备份']};
   $('#ptitle').textContent=titles[p][0];$('#psub').textContent=titles[p][1];
   document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
   $('#p-'+p).classList.add('on');
-  ({home:renderHome,plan:renderPlan,kb:renderKB,review:renderReview,wrong:renderWrong,report:renderReport,settings:renderSettings})[p]();
+  ({home:renderHome,plan:renderPlan,kb:renderKB,review:renderReview,wrong:renderWrong,ai:renderAI,report:renderReport,settings:renderSettings})[p]();
 }
 
 function renderHome(){
@@ -480,6 +501,63 @@ function renderReport(){
   </div><div class="note">所有统计数字均由程序根据学习记录、复习结果与错题实时计算；AI 只在数据之上生成文字总结，不自行编造数字。</div>`;
 }
 
+/* ============ AI 助手（阶段3） ============ */
+const AI_QUICKS=[
+  {a:'explain',t:'讲解当前知识点'},
+  {a:'quiz',t:'给我出 3 道题'},
+  {a:'check',t:'检查我是否真掌握'},
+  {a:'compare',t:'对比易混概念'},
+  {a:'wrongTrain',t:'按错题专项训练'},
+  {a:'summarize',t:'总结本章重点'}
+];
+function aiCtxPoint(){
+  // 优先知识库当前选中的知识点，否则取最近学习的，否则第一个
+  let p=window._selPoint&&pt(window._selPoint)?pt(window._selPoint):null;
+  if(!p){let learned=S.points.filter(x=>x.first);p=learned.sort((a,b)=>(b.last||'').localeCompare(a.last||''))[0]||S.points[0];}
+  return p||null;
+}
+function aiRenderMsgs(){
+  let box=$('#ai-chat');if(!box)return;
+  let h=window._aiMsgs||[];
+  if(!h.length){box.innerHTML='<div style="color:var(--muted);font-size:13px;line-height:1.8">选择一个快捷功能，或直接输入问题。助手会结合你当前知识点、掌握度和错题来回答。<br>生成的内容请对照教材 / 真题核查。</div>';return;}
+  box.innerHTML=h.map(m=>`<div class="msg ${m.role==='user'?'user':'bot'}"><div class="who">${m.role==='user'?'我':'AI'}</div><div class="bubble">${esc(m.content)}</div></div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function renderAI(){
+  let p=aiCtxPoint();
+  window._aiPointId=p?p.id:'';
+  let ctxTxt=p?`当前上下文：408 · ${esc(p.chapter||'')} · <b>${esc(p.name)}</b> · ${statusOf(p)}`:'当前上下文：暂无知识点，可先在知识库建档';
+  $('#p-ai').innerHTML=`<div class="ai-shell">
+    <div class="ai-head"><div style="font-size:12px;color:var(--muted)" id="ai-status">正在检测 AI 状态…</div></div>
+    <div id="ai-warn"></div>
+    <div class="ai-ctx">${ctxTxt}</div>
+    <div class="ai-quick">${AI_QUICKS.map(q=>`<button data-act="aiQuick" data-a="${q.a}">${q.t}</button>`).join('')}</div>
+    <div class="ai-chat" id="ai-chat"></div>
+    <div class="ai-input"><textarea id="ai-q" placeholder="输入你的问题，例如：这个知识点容易错在哪？"></textarea><button class="btn primary" data-act="aiSend">发送</button></div>
+  </div>`;
+  aiRenderMsgs();
+  aiCheckStatus();
+}
+async function aiCheckStatus(){
+  try{let r=await api('/ai/status');let ok=r&&r.code===0&&r.data&&r.data.configured;
+    let el=$('#ai-status');if(el)el.textContent=ok?`AI 已就绪 · ${r.data.model} · Key 仅在服务端`:'AI 未启用';
+    let w=$('#ai-warn');if(w&&!ok)w.innerHTML=`<div class="ai-warn">${esc(r&&r.data?r.data.hint:'无法连接后端。请确认系统已启动；未启动时学习记录等功能仍可正常使用。')}</div>`;
+  }catch(e){let el=$('#ai-status');if(el)el.textContent='未连接后端（本地模式）';}
+}
+async function aiAsk(action,question){
+  window._aiMsgs=window._aiMsgs||[];
+  if(question)window._aiMsgs.push({role:'user',content:question});
+  else window._aiMsgs.push({role:'user',content:(AI_QUICKS.find(q=>q.a===action)||{t:'提问'}).t});
+  aiRenderMsgs();
+  let box=$('#ai-chat');box.innerHTML+='<div class="msg bot"><div class="who">AI</div><div class="bubble" id="ai-typing">思考中…</div></div>';box.scrollTop=box.scrollHeight;
+  try{
+    let r=await api('/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,question,pointId:window._aiPointId||null})});
+    let ans=(r&&r.data&&r.data.answer)?r.data.answer:'（AI 未返回内容）';
+    window._aiMsgs.push({role:'assistant',content:ans});
+  }catch(e){window._aiMsgs.push({role:'assistant',content:'无法连接 AI 服务。请确认系统已启动且已配置 API Key；其它功能不受影响。'});}
+  aiRenderMsgs();
+}
+
 function renderSettings(){
   $('#p-settings').innerHTML=`<div class="grid g2">
     <div class="card"><h2>考试与学习目标</h2>
@@ -521,6 +599,8 @@ document.addEventListener('click',e=>{
     case 'showAns':{let w=S.wrongs.find(x=>x.id===id),p=pt(w.pointId);$('#ansbox').innerHTML=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>参考内容：</b>${p?esc(p.content):'（对照教材/真题核对）'}</div><div style="margin-top:10px"><button class="btn sm green" data-act="wrong mastered" data-id="${w.id}">这次掌握了，移出</button> <button class="btn sm" data-act="wrong again" data-id="${w.id}">仍错，次数 +1</button></div>`;break;}
     case 'wrong mastered':S.wrongs=S.wrongs.filter(x=>x.id!==id);save();closeModal();render();toast('已移出错题本');break;
     case 'wrong again':{let w=S.wrongs.find(x=>x.id===id);w.count++;w.time=today();save();closeModal();render();toast('已记录，继续攻克');break;}
+    case 'aiQuick':aiAsk(el.dataset.a,'');break;
+    case 'aiSend':{let q=$('#ai-q');let text=q.value.trim();if(!text){toast('请输入问题');return;}q.value='';aiAsk('free',text);break;}
     case 'saveSettings':{S.settings.examDate=$('#set-exam').value||S.settings.examDate;S.settings.dailyGoal=+$('#set-goal').value||120;save();render();toast('设置已保存');break;}
     case 'export':{let blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='考研学习数据备份_'+today()+'.json';a.click();toast('已导出备份');break;}
     case 'import':$('#importFile').click();break;

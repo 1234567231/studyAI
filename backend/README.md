@@ -1,24 +1,42 @@
-# AI 考研学习管理系统 · 后端（阶段 2）
+# AI 考研学习管理系统 · 后端
 
-技术栈：Java 17 + Spring Boot 3.2.5 + MyBatis-Plus 3.5.5 + MySQL 8.0。
+技术栈：Java 17 + Spring Boot 3.2.5 + MyBatis-Plus 3.5.7 + H2（文件库）/ MySQL 8.0。
+
+> **最简单用法**：不用在本目录敲任何命令，直接双击项目根目录的 `启动系统.bat`，它会自动编译、启动服务并打开浏览器。本文件供想手动启动/配 AI 时参考。
 
 ## 启动方式
 
-### 方式 A：H2 内存库（开箱即用，无需 MySQL 密码）
+### 方式 A：默认 H2 文件库（开箱即用，无需 MySQL 密码，数据不丢）
 ```bash
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 ```
-默认 profile=`h2`，自动建表并插入科目/章节。访问 `http://localhost:8080/api/stats/overview` 验证。
+- 默认 profile=`h2`，连接串是 `jdbc:h2:file:./data/kaoyan;...AUTO_SERVER=TRUE`。
+- 数据落在 `backend/data/kaoyan.mv.db`，**关网页、重启服务都不丢**（不是内存库）。
+- 自动建表并幂等插入科目/章节。访问 `http://localhost:8080/api/stats/overview` 验证。
+- 注意：本机环境可能注入端口，务必显式加 `--server.port=8080`（64980 被 WorkBuddy 占用）。
 
-### 方式 B：MySQL（正式使用）
-1. 执行 `sql/schema.sql`（11 张表 + 科目初始化）；
-2. 执行 `sql/app_state.sql`（前端状态快照表）；
-3. 设置环境变量 `MYSQL_PWD`（及可选 `MYSQL_USER`），以 `APP_PROFILE=mysql` 启动：
+### 方式 B：MySQL（可选，正式部署）
+1. 建库 `kaoyan_study`，执行 `sql/schema.sql` 与 `sql/app_state.sql`；
+2. 设置环境变量 `MYSQL_PWD`（可选 `MYSQL_USER`），以 `APP_PROFILE=mysql` 启动：
 ```bash
-# Windows PowerShell
-$env:APP_PROFILE="mysql"; $env:MYSQL_PWD="你的密码"; mvn spring-boot:run
+$env:APP_PROFILE="mysql"; $env:MYSQL_PWD="你的密码"; mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
 ```
-> MySQL 数据库名 `kaoyan_study`，需在 `sql/schema.sql` 中已创建。
+
+## 启用 AI 助手（阶段 3）
+
+AI 默认未启用；不启用时其它功能完全正常。启用只需一步——设置服务端环境变量后重启：
+
+```powershell
+$env:AI_API_KEY = "sk-你的Key"      # 必填，DeepSeek 平台 platform.deepseek.com 创建
+$env:AI_BASE_URL = "https://api.deepseek.com"   # 可选，默认就是它
+$env:AI_MODEL = "deepseek-flash"                 # 可选，默认
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080"
+```
+
+- **Key 只从环境变量/服务端配置读取，绝不进前端、数据库或日志**。前端页面看不到 Key，只调 `/api/ai/*`。
+- 换任何 OpenAI 兼容厂商（智谱 GLM、通义千问、豆包、OpenAI 等）：改 `AI_BASE_URL` 与 `AI_MODEL` 即可，无需改代码。
+- DeepSeek 思考模式默认关闭（更快更省 token）；非 DeepSeek 厂商自动忽略该字段。
+- 费用：DeepSeek API 按量计费，个人用量每月通常不到 1 元；网页版/App 聊天免费。
 
 ## 接口一览
 
@@ -32,9 +50,13 @@ $env:APP_PROFILE="mysql"; $env:MYSQL_PWD="你的密码"; mvn spring-boot:run
 | GET | `/api/meta/chapters?subjectId=` | 章节列表 |
 | GET | `/api/meta/points?subjectId=&chapterId=` | 知识点列表 |
 | POST/PUT | `/api/meta/points` | 知识点增改 |
+| GET | `/api/ai/status` | AI 是否已配置（前端据此显示就绪/未启用） |
+| POST | `/api/ai/chat` | AI 对话，body `{action, question, pointId}` |
+| GET | `/api/ai/history` | 最近的 AI 对话记录 |
 
 ## 设计说明
 
-- **阶段 2 过渡层**：前端保留阶段 1 的全部交互逻辑与 localStorage 结构，状态整体通过 `/api/state` 存到数据库 `app_state` 表，实现"关网页数据不丢"。11 张规范化表已建好并有 Entity/Mapper，复习调度会影子写入 `review_task`；阶段 3 将把前端逐步迁到细粒度 REST 接口。
-- **复习调度**：每天 21:00 扫描 `next_review_date <= 今天` 且尚无待办复习的知识点，幂等生成；应用启动时也跑一次便于验证。
-- **数据与 AI 边界**：统计数字由 Java 按真实记录计算；API Key 只在服务端配置（阶段 3 接入 AI 时使用），不暴露给前端。
+- **状态快照过渡层**：前端保留全部交互逻辑与 localStorage 结构，状态整体通过 `/api/state` 存到 `app_state` 表，实现"关网页数据不丢"；11 张规范化表已建好并有 Entity/Mapper。
+- **复习调度**：每天 21:00 扫描到期知识点，幂等生成复习任务；应用启动时也跑一次便于验证。
+- **AI 上下文装配**：`AiService` 把考研目标 + 当前知识点内容 + 自评/正确率/主动回忆 + 相关错题拼进 prompt；统计数字由 Java 算，不让 AI 编造；生成内容提示用户核查纠错。
+- **AI 边界与降级**：Key 只在服务端；未配 Key 或调用失败时返回友好提示（code=0），学习记录/复习/错题/统计等普通功能完全不受影响。

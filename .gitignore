@@ -22,10 +22,16 @@ application-secret.yml
 *.key
 *.pem
 
-# 运行时数据
+# 运行时数据（个人学习数据绝不入库）
 *.log
 logs/
 data/*.db
 data/*.sqlite
+backend/data/
+*.mv.db
+*.lock.db
 .DS_Store
 Thumbs.db
+
+# AI 本地配置兜底（若有人图省事把 Key 写进本地文件，也不入库）
+backend/src/main/resources/application-local.yml
