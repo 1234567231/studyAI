@@ -10,7 +10,7 @@
 用法:
   python scripts/gh_push.py "提交信息"
 """
-import os, sys, json, subprocess, urllib.request
+import os, sys, json, subprocess, urllib.request, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWNER = "1234567231"
@@ -31,7 +31,8 @@ def load_token():
 TOKEN = load_token()
 
 
-def req(method, path, body=None):
+def req(method, path, body=None, retries=4):
+    """带指数退避重试：本机到 api.github.com 偶发超时/连接中止，重试即可成功。"""
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
     headers = {"Authorization": "Bearer " + TOKEN,
                "Accept": "application/vnd.github+json",
@@ -40,9 +41,17 @@ def req(method, path, body=None):
     if data is not None:
         headers["Content-Type"] = "application/json"
     r = urllib.request.Request(API + path, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(r, timeout=60) as resp:
-        raw = resp.read().decode("utf-8", "replace")
-        return resp.status, (json.loads(raw) if raw.strip() else {})
+    last = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(r, timeout=45) as resp:
+                raw = resp.read().decode("utf-8", "replace")
+                return resp.status, (json.loads(raw) if raw.strip() else {})
+        except Exception as e:
+            last = e
+            if attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
+    raise last
 
 
 def collect_files():
