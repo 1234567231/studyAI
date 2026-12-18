@@ -1,50 +1,44 @@
 @echo off
-chcp 65001 >nul
-title è€ƒç ”å­¦ä¹ ç³»ç»Ÿ - å¯åŠ¨å™¨
+title ¿¼ÑĞÑ§Ï°ÏµÍ³ - Æô¶¯Æ÷
 cd /d "%~dp0"
 
 echo ============================================
-echo    AI è€ƒç ”å­¦ä¹ ç®¡ç†ç³»ç»Ÿ  ä¸€é”®å¯åŠ¨
-echo    22408 Â· æ•°å­¦äºŒ / è‹±è¯­äºŒ / æ”¿æ²» / 408
+echo    AI ¿¼ÑĞÑ§Ï°¹ÜÀíÏµÍ³  Ò»¼üÆô¶¯
+echo    22408 ¡¤ ÊıÑ§¶ş / Ó¢Óï¶ş / ÕşÖÎ / 408
 echo ============================================
 echo.
 
 set "BACKEND=%~dp0backend"
 set "MVN=E:\Program Files\JetBrains\IntelliJ IDEA 2025.3.3\plugins\maven\lib\maven3\bin\mvn.cmd"
-set "JAVA_OK="
 
-where java >nul 2>&1 && set JAVA_OK=1
-if not defined JAVA_OK (
-  echo [é”™è¯¯] æœªæ‰¾åˆ° Javaã€‚è¯·ç¡®è®¤å·²å®‰è£… JDK 17 å¹¶åœ¨ PATH ä¸­ã€‚
+where java >nul 2>&1
+if errorlevel 1 (
+  echo [´íÎó] Î´ÕÒµ½ Java¡£ÇëÈ·ÈÏÒÑ°²×° JDK 17 ²¢¼ÓÈë PATH¡£
   pause
   exit /b 1
 )
+if not exist "%MVN%" set "MVN=mvn"
 
-if not exist "%MVN%" (
-  echo [æç¤º] æœªæ‰¾åˆ° IDEA è‡ªå¸¦ Mavenï¼Œå°è¯•ä» PATH æŸ¥æ‰¾...
-  set "MVN=mvn"
-)
-
-echo [1/3] æ­£åœ¨ç¼–è¯‘åç«¯ï¼ˆé¦–æ¬¡çº¦éœ€ 1 åˆ†é’Ÿï¼‰...
+echo [1/3] ÕıÔÚ±àÒëºó¶Ë£¨Ê×´ÎÔ¼ 1 ·ÖÖÓ£©...
 call "%MVN%" -B -q -f "%BACKEND%\pom.xml" -DskipTests package
 if errorlevel 1 (
-  echo [é”™è¯¯] ç¼–è¯‘å¤±è´¥ï¼Œè¯·æŠŠä¸Šé¢çš„çº¢è‰²æŠ¥é”™å‘ç»™å°åŠ©ã€‚
+  echo [´íÎó] ±àÒëÊ§°Ü£¬Çë°ÑÉÏÃæµÄ±¨´í·¢¸øĞ¡Öú¡£
   pause
   exit /b 1
 )
 
-echo [2/3] ç¼–è¯‘å®Œæˆï¼Œæ­£åœ¨å¯åŠ¨æœåŠ¡ï¼ˆç«¯å£ 8080ï¼‰...
-start "è€ƒç ”å­¦ä¹ ç³»ç»Ÿåç«¯" cmd /c ""%MVN%" -B -q -f "%BACKEND%\pom.xml" -DskipTests spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080""
+echo [2/3] ±àÒëÍê³É£¬ÕıÔÚÆô¶¯·şÎñ²¢´ò¿ª¶ÀÁ¢´°¿Ú...
+start "" "%~dp0Æô¶¯ºó¶Ë.bat"
 
-echo [3/3] ç­‰å¾…æœåŠ¡å°±ç»ªå¹¶æ‰“å¼€æµè§ˆå™¨...
-powershell -NoProfile -Command "$ok=$false; for($i=0;$i -lt 40;$i++){ try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8080/api/meta/subjects' -TimeoutSec 2 -UseBasicParsing; if($r.StatusCode -eq 200){$ok=$true;break} }catch{}; Start-Sleep -Milliseconds 700 }; if($ok){ Start-Process 'http://127.0.0.1:8080' } else { Write-Host '[æç¤º] æœåŠ¡å¯åŠ¨è¾ƒæ…¢ï¼Œè¯·ç¨åæ‰‹åŠ¨æ‰“å¼€ http://127.0.0.1:8080' }"
+echo [3/3] µÈ´ı·şÎñ¾ÍĞ÷²¢´ò¿ªä¯ÀÀÆ÷...
+powershell -NoProfile -Command "$ok=$false; for($i=0;$i -lt 60;$i++){ try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8080/api/meta/subjects' -TimeoutSec 2 -UseBasicParsing; if($r.StatusCode -eq 200){$ok=$true;break} }catch{}; Start-Sleep -Milliseconds 700 }; if($ok){ Start-Process 'http://127.0.0.1:8080' } else { Write-Host '[ÌáÊ¾] ·şÎñÆô¶¯½ÏÂı£¬ÇëÉÔºóÊÖ¶¯´ò¿ª http://127.0.0.1:8080' }"
 
 echo.
-echo ç³»ç»Ÿå·²å¯åŠ¨ï¼Œæµè§ˆå™¨åº”å·²è‡ªåŠ¨æ‰“å¼€ã€‚
-echo ä½¿ç”¨è¯´æ˜ï¼š
-echo   - ç½‘å€ï¼šhttp://127.0.0.1:8080
-echo   - æ•°æ®å­˜åœ¨ backend\data ä¸‹ï¼Œå…³æ‰ç½‘é¡µ/é‡å¯éƒ½ä¸ä¸¢
-echo   - è¦åœæ­¢ç³»ç»Ÿï¼šå…³é—­é‚£ä¸ªæ ‡é¢˜ä¸ºã€Œè€ƒç ”å­¦ä¹ ç³»ç»Ÿåç«¯ã€çš„é»‘è‰²çª—å£
-echo   - AI åŠ©æ‰‹éœ€åœ¨æœåŠ¡ç«¯é…ç½® API Keyï¼ˆè§ READMEï¼‰ï¼Œä¸é…ä¸å½±å“å…¶å®ƒåŠŸèƒ½
+echo ÏµÍ³ÒÑÆô¶¯¡£Ê¹ÓÃËµÃ÷£º
+echo   - ÍøÖ·£ºhttp://127.0.0.1:8080
+echo   - Êı¾İ´æÔÚ backend\data ÏÂ£¬¹ØÍøÒ³/ÖØÆô¶¼²»¶ª
+echo   - Í£Ö¹ÏµÍ³£º¹Ø±Õ±êÌâÎª¡¸¿¼ÑĞÑ§Ï°ÏµÍ³ºó¶Ë¡¹µÄºÚÉ«´°¿Ú
+echo   - AI ÖúÊÖĞèÔÚ·şÎñ¶ËÅä API Key£¨¼û backend\README.md£©£¬²»Åä²»Ó°ÏìÆäËü¹¦ÄÜ
 echo.
+echo ±¾´°¿Ú¿ÉÒÔ¹Ø±Õ¡£
 pause

@@ -10,7 +10,7 @@
 用法:
   python scripts/gh_push.py "提交信息"
 """
-import os, sys, json, subprocess, urllib.request, time
+import os, sys, json, subprocess, urllib.request, time, base64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWNER = "1234567231"
@@ -63,11 +63,9 @@ def collect_files():
         fp = os.path.join(ROOT, p)
         if not os.path.isfile(fp):
             continue
-        try:
-            content = open(fp, encoding="utf-8").read()
-        except UnicodeDecodeError:
-            print("SKIP binary:", p)
-            continue
+        # 统一按原始字节 base64 上传：bat 是 GBK 编码（中文 bat 必须 GBK，否则双击乱码），
+        # 用 utf-8 读会失败或用错编码。base64 保证任何编码文件原样入库。
+        content = base64.b64encode(open(fp, "rb").read()).decode("ascii")
         files.append((p.replace("\\", "/"), content))
     return files
 
@@ -83,7 +81,7 @@ def main():
     entries = []
     for path, content in files:
         _, blob = req("POST", f"/repos/{OWNER}/{REPO}/git/blobs",
-                      {"content": content, "encoding": "utf-8"})
+                      {"content": content, "encoding": "base64"})
         entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]})
 
     # 不传 base_tree：以完整快照建树，自动删除远程多余文件
