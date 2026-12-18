@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI 考研学习管理系统 · 阶段1 可交互版</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#e5e9f2;--blue:#2563eb;--blue-bg:#eff6ff;--green:#16a34a;--green-bg:#f0fdf4;--amber:#d97706;--amber-bg:#fffbeb;--red:#dc2626;--red-bg:#fef2f2;--purple:#7c3aed;--purple-bg:#f5f3ff;--teal:#0d9488;--teal-bg:#f0fdfa;--side:#111827;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:13px;line-height:1.6;}
+.app{display:flex;min-height:100vh;}
+.side{width:216px;background:var(--side);color:#cbd5e1;flex-shrink:0;padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{padding:0 20px 18px;border-bottom:1px solid #1f2937;}
+.logo b{display:block;color:#fff;font-size:16px;}
+.logo span{font-size:11px;color:#94a3b8;}
+.countdown{margin:16px 14px;padding:12px 14px;background:#1f2937;border-radius:10px;}
+.countdown .lbl{font-size:11px;color:#94a3b8;}
+.countdown .num{font-size:26px;font-weight:600;color:#fff;line-height:1.2;}
+.countdown .num small{font-size:12px;color:#94a3b8;font-weight:400;}
+.nav{padding:12px 10px;}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 0;border-radius:8px;color:#cbd5e1;text-decoration:none;cursor:pointer;font-size:13px;}
+.nav a:hover{background:#1f2937;color:#fff;}
+.nav a.on{background:var(--blue);color:#fff;}
+.nav .ico{width:18px;text-align:center;font-size:14px;}
+.side-foot{padding:14px 20px;font-size:11px;color:#64748b;border-top:1px solid #1f2937;margin-top:10px;}
+.side-foot a{color:#94a3b8;cursor:pointer;text-decoration:underline;margin-right:8px;}
+.main{flex:1;min-width:0;padding:22px 26px 60px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.topbar h1{margin:0;font-size:20px;font-weight:600;}
+.topbar .sub{color:var(--muted);font-size:12px;}
+.page{display:none;}
+.page.on{display:block;}
+.grid{display:grid;gap:14px;}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+.card h2{margin:0 0 12px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.card h2 .more{font-size:11px;color:var(--blue);font-weight:400;cursor:pointer;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.stat .k{font-size:12px;color:var(--muted);}
+.stat .v{font-size:24px;font-weight:600;margin-top:4px;}
+.stat .v small{font-size:12px;font-weight:400;color:var(--muted);}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap;}
+.t-user{background:var(--blue-bg);color:var(--blue);}
+.t-ai{background:var(--purple-bg);color:var(--purple);}
+.t-green{background:var(--green-bg);color:var(--green);}
+.t-amber{background:var(--amber-bg);color:var(--amber);}
+.t-red{background:var(--red-bg);color:var(--red);}
+.t-gray{background:#f1f5f9;color:var(--muted);}
+.t-teal{background:var(--teal-bg);color:var(--teal);}
+.task{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;}
+.task:last-child{border-bottom:none;}
+.task input[type=checkbox]{margin-top:3px;accent-color:var(--green);cursor:pointer;}
+.task .body{flex:1;min-width:0;}
+.task .title{font-weight:500;}
+.task.done .title{text-decoration:line-through;color:var(--muted);}
+.task .meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.bar{height:8px;background:#eef2f7;border-radius:99px;overflow:hidden;margin-top:6px;}
+.bar>i{display:block;height:100%;border-radius:99px;}
+.subj{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9;}
+.subj:last-child{border-bottom:none;}
+.subj .n{font-weight:500;}
+.subj .p{font-size:12px;color:var(--muted);}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:12px;}
+.tab.on{background:var(--blue);color:#fff;}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;}
+.btn:hover{border-color:var(--blue);color:var(--blue);}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn.primary:hover{background:#1d4ed8;color:#fff;}
+.btn.green{background:var(--green);color:#fff;border-color:var(--green);}
+.btn.sm{padding:3px 9px;font-size:11px;}
+.btn.danger{color:var(--red);}
+.btn.danger:hover{border-color:var(--red);}
+.note{background:var(--amber-bg);border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:12px;color:#92400e;margin-top:12px;}
+.kbwrap{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start;}
+.tree{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;}
+.tree .lv1{font-weight:600;padding:8px 10px;background:#f8fafc;border-radius:8px;margin:6px 0;cursor:pointer;}
+.tree .lv2{padding:6px 10px 6px 18px;cursor:pointer;border-radius:6px;font-size:12px;}
+.tree .lv2:hover{background:#f8fafc;}
+.tree .lv3{padding:5px 10px 5px 30px;cursor:pointer;border-radius:6px;font-size:12px;color:var(--muted);}
+.tree .lv3.on,.tree .lv2.on{background:var(--blue-bg);color:var(--blue);font-weight:500;}
+.kp-info .row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12px;}
+.kp-info .row .k{width:96px;color:var(--muted);flex-shrink:0;}
+.kp-info .row .v{flex:1;}
+input,select,textarea{font-family:inherit;font-size:12px;}
+.f-input{border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none;background:#fff;color:var(--ink);}
+.f-input:focus{border-color:var(--blue);}
+.form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;}
+.form-row label{font-size:12px;color:var(--muted);}
+.review-mode{background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:10px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #f1f5f9;}
+th{color:var(--muted);font-weight:600;background:#fafbfd;}
+.mini-bar{display:flex;align-items:flex-end;gap:10px;height:140px;padding-top:10px;}
+.mini-bar .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;}
+.mini-bar .col i{display:block;width:56%;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px;}
+.mini-bar .col span{font-size:10px;color:var(--muted);}
+.empty{text-align:center;color:var(--muted);padding:24px;font-size:12px;}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+.mask.on{display:flex;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:460px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto;}
+.modal h3{margin:0 0 14px;font-size:16px;}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:9px 18px;border-radius:99px;font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:99;}
+.toast.on{opacity:1;}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:#f1f5f9;color:var(--muted);margin:2px 3px 2px 0;}
+@media(max-width:960px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2,.kbwrap{grid-template-columns:1fr}.side{width:180px}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="logo"><b>AI 考研学习系统</b><span>22408 · 数二 / 英二 / 政治 / 408</span></div>
+  <div class="countdown"><div class="lbl">距 2027 年考研初试</div><div class="num" id="cd">—<small> 天</small></div><div class="lbl" style="margin-top:4px;" id="cd-date"></div></div>
+  <nav class="nav" id="nav">
+    <a data-p="home" class="on"><span class="ico">◧</span>首页 · 今日工作台</a>
+    <a data-p="plan"><span class="ico">▤</span>学习计划</a>
+    <a data-p="kb"><span class="ico">◈</span>知识库</a>
+    <a data-p="review"><span class="ico">↻</span>复习中心</a>
+    <a data-p="wrong"><span class="ico">✕</span>错题本</a>
+    <a data-p="report"><span class="ico">▥</span>学习报告</a>
+    <a data-p="settings"><span class="ico">⚙</span>设置与备份</a>
+  </nav>
+  <div class="side-foot">阶段 1 · 可交互预览版<br>数据存本机浏览器<br><a data-act="export">导出备份</a><a data-act="import">导入</a></div>
+</aside>
+
+<main class="main">
+<div class="topbar"><div><h1 id="ptitle">今日学习工作台</h1><div class="sub" id="psub"></div></div><div id="ptag"><span class="tag t-teal">本地实时保存</span></div></div>
+
+<!-- 首页 -->
+<section class="page on" id="p-home"></section>
+<!-- 计划 -->
+<section class="page" id="p-plan"></section>
+<!-- 知识库 -->
+<section class="page" id="p-kb"></section>
+<!-- 复习 -->
+<section class="page" id="p-review"></section>
+<!-- 错题 -->
+<section class="page" id="p-wrong"></section>
+<!-- 报告 -->
+<section class="page" id="p-report"></section>
+<!-- 设置 -->
+<section class="page" id="p-settings"></section>
+</main>
+</div>
+
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 工具 ============ */
+const KEY='kaoyan_v1';
+const $=s=>document.querySelector(s);
+const today=()=>new Date().toISOString().slice(0,10);
+const dayOffset=(n,base)=>{let d=base?new Date(base+'T00:00:00'):new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+const diffDays=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const weekday=['日','一','二','三','四','五','六'];
+function prettyDate(s){let d=new Date(s+'T00:00:00');return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} 星期${weekday[d.getDay()]}`;}
+function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
+function openModal(html){$('#modal').innerHTML=html;$('#mask').classList.add('on');}
+function closeModal(){$('#mask').classList.remove('on');$('#modal').innerHTML='';}
+
+/* ============ 演示数据 ============ */
+function seed(){
+  const T=today();
+  const points=[
+    {id:'p1',subject:'408',chapter:'数据结构·线性表',name:'顺序表的插入与删除',content:'在顺序表中插入/删除元素需移动后续元素；插入平均移动 n/2 个元素，时间复杂度 O(n)。',status:'基本掌握',self:4,acc:85,recall:80,first:dayOffset(-6),last:dayOffset(-2),lastRev:dayOffset(-2),interval:3,ease:2.4,next:dayOffset(-1),related:['p2'],tests:[],wrongs:[]},
+    {id:'p2',subject:'408',chapter:'数据结构·线性表',name:'单链表的插入与删除',content:'单链表在已知结点前插需找前驱；删除结点需保存后继指针。头结点可统一首元结点操作。',status:'待巩固',self:3,acc:65,recall:60,first:dayOffset(-5),last:dayOffset(-1),lastRev:dayOffset(-1),interval:1,ease:2.0,next:T,related:['p1','p3'],tests:[],wrongs:['w1']},
+    {id:'p3',subject:'408',chapter:'数据结构·线性表',name:'双链表与循环链表',content:'双链表可 O(1) 删除已知结点；循环链表尾结点指向头结点，便于从任一结点遍历全表。',status:'学习中',self:2,acc:0,recall:0,first:dayOffset(-1),last:dayOffset(-1),lastRev:'',interval:0,ease:2.5,next:'',related:['p2'],tests:[],wrongs:[]},
+    {id:'p4',subject:'408',chapter:'数据结构·栈和队列',name:'栈的顺序存储与出栈序列',content:'栈先进后出；n 个元素入栈的出栈序列数为卡特兰数。注意入栈出栈交替时合法序列的判断。',status:'待巩固',self:3,acc:70,recall:65,first:dayOffset(-4),last:dayOffset(-1),lastRev:dayOffset(-1),interval:1,ease:2.1,next:T,related:['p5'],tests:[],wrongs:[]},
+    {id:'p5',subject:'408',chapter:'数据结构·栈和队列',name:'循环队列与队空队满判定',content:'循环队列用模运算复用空间；牺牲一个存储单元时队空 Q.front==Q.rear，队满 (Q.rear+1)%Maxsize==Q.front。',status:'基本掌握',self:4,acc:80,recall:75,first:dayOffset(-3),last:dayOffset(-2),lastRev:dayOffset(-2),interval:3,ease:2.3,next:dayOffset(1),related:['p4'],tests:[],wrongs:[]},
+    {id:'p6',subject:'408',chapter:'数据结构·树与二叉树',name:'二叉树先序/中序/后序遍历',content:'先序根左右、中序左根右、后序左右根。已知先序+中序或后序+中序可唯一确定二叉树。',status:'未学习',self:0,acc:0,recall:0,first:'',last:'',lastRev:'',interval:0,ease:2.5,next:'',related:['p7'],tests:[],wrongs:[]},
+    {id:'p7',subject:'408',chapter:'数据结构·树与二叉树',name:'线索二叉树',content:'利用空指针域存放前驱/后继线索，加快遍历；需设 ltag/rtag 区分孩子指针与线索。',status:'未学习',self:0,acc:0,recall:0,first:'',last:'',lastRev:'',interval:0,ease:2.5,next:'',related:['p6'],tests:[],wrongs:[]},
+    {id:'p8',subject:'408',chapter:'数据结构·树与二叉树',name:'哈夫曼树与带权路径长度',content:'每次合并权值最小的两棵树，WPL 最小；哈夫曼编码为前缀编码，无二义性。',status:'未学习',self:0,acc:0,recall:0,first:'',last:'',lastRev:'',interval:0,ease:2.5,next:'',related:[],tests:[],wrongs:[]},
+  ];
+  const tasks=[
+    {id:'t1',title:'复习：单链表的插入与删除',subject:'408',pointId:'p2',date:T,est:30,status:'未开始',source:'AI辅助',confirmed:false,actual:0},
+    {id:'t2',title:'复习：栈的出栈序列判定',subject:'408',pointId:'p4',date:T,est:25,status:'未开始',source:'AI辅助',confirmed:false,actual:0},
+    {id:'t3',title:'学习：二叉树遍历（先序/中序/后序）',subject:'408',pointId:'p6',date:T,est:45,status:'未开始',source:'用户计划',confirmed:true,actual:0},
+    {id:'t4',title:'英语二：真题阅读精读 1 篇',subject:'英语二',pointId:'',date:T,est:40,status:'已完成',source:'用户计划',confirmed:true,actual:42},
+    {id:'t5',title:'数学二：高数极限公式整理',subject:'数学二',pointId:'',date:T,est:40,status:'已完成',source:'用户计划',confirmed:true,actual:38},
+    {id:'t6',title:'学习：线索二叉树',subject:'408',pointId:'p7',date:dayOffset(1),est:40,status:'未开始',source:'用户计划',confirmed:true,actual:0},
+  ];
+  const reviews=[
+    {id:'r1',pointId:'p2',due:T,reason:'学习后第 1 天首次复习',status:'待复习',result:'',at:'',interval:1,ease:2.0},
+    {id:'r2',pointId:'p4',due:T,reason:'学习后第 1 天首次复习',status:'待复习',result:'',at:'',interval:1,ease:2.1},
+    {id:'r3',pointId:'p1',due:dayOffset(-1),reason:'学习后第 3 天复习',status:'待复习',result:'',at:'',interval:3,ease:2.4},
+  ];
+  const wrongs=[
+    {id:'w1',pointId:'p2',q:'在单链表中删除已知结点 p（非尾结点），正确的操作顺序是？',reason:'解题思路错误',time:dayOffset(-1),count:2,retried:false},
+  ];
+  const records=[
+    {id:'rec1',date:T,pointId:'',title:'英语二：真题阅读精读 1 篇',minutes:42,self:4},
+    {id:'rec2',date:T,pointId:'',title:'数学二：高数极限公式整理',minutes:38,self:4},
+    {id:'rec3',date:dayOffset(-1),pointId:'p2',title:'学习：单链表的插入与删除',minutes:35,self:3},
+    {id:'rec4',date:dayOffset(-2),pointId:'p1',title:'学习：顺序表的插入与删除',minutes:30,self:4},
+  ];
+  return {
+    settings:{examDate:'2027-12-25',dailyGoal:120},
+    subjects:[{name:'数学二',desc:'高数 + 线代（不考概率论）',color:'#2563eb'},{name:'英语二',desc:'真题精读 + 词汇',color:'#0d9488'},{name:'政治',desc:'后期接入',color:'#d97706'},{name:'408',desc:'数据结构试点',color:'#7c3aed'}],
+    points,tasks,reviews,wrongs,records,quiz:[]
+  };
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||seed();}catch(e){S=seed();}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+
+/* ============ 计算逻辑（程序算，不让 AI 编数字） ============ */
+function mastery(p){if(!p.first)return 0;let a=0,n=0;if(p.self){a+=p.self/5*100;n+=1;}if(p.acc){a+=p.acc;n+=1;}if(p.recall){a+=p.recall;n+=1;}return n?Math.round(a/n):0;}
+function statusOf(p){let m=mastery(p);if(!p.first)return '未学习';if(m>=85&&p.lastRev&&p.acc>=80)return '熟练掌握';if(m>=70)return '基本掌握';if(m>=45)return '待巩固';return '学习中';}
+function dueReviews(){const T=today();return S.reviews.filter(r=>r.status==='待复习'&&r.due<=T);}
+function todayTasks(){const T=today();return S.tasks.filter(t=>t.date===T);}
+function todayMinutes(){const T=today();return S.records.filter(r=>r.date===T).reduce((s,r)=>s+(+r.minutes||0),0);}
+function weakPoints(){return S.points.filter(p=>p.first).map(p=>({p,m:mastery(p)})).sort((a,b)=>a.m-b.m).slice(0,3);}
+function subjectProgress(name){let arr=S.points.filter(p=>p.subject===name);if(!arr.length)return {done:0,total:0,pct:0};let done=arr.filter(p=>p.first).length;return {done,total:arr.length,pct:Math.round(done/arr.length*100)};}
+function refreshStatus(){S.points.forEach(p=>p.status=statusOf(p));}
+const STATUS_TAG={'未学习':'t-gray','学习中':'t-amber','待巩固':'t-red','基本掌握':'t-green','熟练掌握':'t-teal'};
+const INTERVALS=[1,3,7,14,30];
+function nextInterval(cur,result){let idx=INTERVALS.indexOf(cur);if(idx<0)idx=0;if(result==='忘记')return 1;if(result==='模糊')return INTERVALS[Math.max(0,idx)];if(result==='记得')return INTERVALS[Math.min(INTERVALS.length-1,idx+1)];return cur||1;}
+
+/* ============ 渲染 ============ */
+function render(){
+  refreshStatus();
+  const cd=diffDays(S.settings.examDate,today());
+  $('#cd').innerHTML=(cd>0?cd:0)+'<small> 天</small>';
+  $('#cd-date').textContent='目标初试日 '+S.settings.examDate+'（设置可改）';
+  const p=$('#nav a.on').dataset.p;
+  const titles={home:['今日学习工作台',prettyDate(today())+' · 按计划推进，今天也来打卡'],plan:['学习计划','长期 / 月 / 周 / 日计划与每日任务'],kb:['知识库','408 数据结构试点 · 知识点独立档案'],review:['复习中心','今日到期 / 逾期复习 · 主动回忆模式'],wrong:['错题本','记录错误原因，安排重练'],report:['学习报告','所有数字由程序根据真实记录计算'],settings:['设置与备份','考试日期、目标时长与数据备份']};
+  $('#ptitle').textContent=titles[p][0];$('#psub').textContent=titles[p][1];
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
+  $('#p-'+p).classList.add('on');
+  ({home:renderHome,plan:renderPlan,kb:renderKB,review:renderReview,wrong:renderWrong,report:renderReport,settings:renderSettings})[p]();
+}
+
+function renderHome(){
+  const tt=todayTasks(),dr=dueReviews(),mins=todayMinutes(),goal=S.settings.dailyGoal;
+  let h=`<div class="grid g4">
+    <div class="stat"><div class="k">今日学习时长</div><div class="v">${mins}<small> / ${goal} 分钟</small></div><div class="bar"><i style="width:${Math.min(100,Math.round(mins/goal*100))}%;background:var(--green)"></i></div></div>
+    <div class="stat"><div class="k">今日完成任务</div><div class="v">${tt.filter(t=>t.status==='已完成').length}<small> / ${tt.length} 项</small></div></div>
+    <div class="stat"><div class="k">今日待复习</div><div class="v" style="color:${dr.length?'var(--red)':'var(--ink)'}">${dr.length}<small> 个知识点</small></div></div>
+    <div class="stat"><div class="k">累计学习记录</div><div class="v">${S.records.length}<small> 条</small></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>今日学习计划 <span class="more" data-act="goto" data-p="plan">管理计划 →</span></h2>${tt.length?tt.map(taskRow).join(''):'<div class="empty">今天还没有任务，去「学习计划」添加</div>'}</div>
+    <div class="card"><h2>今日待复习 <span class="more" data-act="goto" data-p="review">进入复习中心 →</span></h2>${dr.length?dr.map(r=>{let p=pt(r.pointId);return `<div class="task"><div class="body"><div class="title">${esc(p?p.name:r.pointId)}</div><div class="meta">${r.due<today()?'<span class="tag t-red">已逾期</span>':'<span class="tag t-amber">今日到期</span>'} · ${esc(r.reason)}</div></div><button class="btn sm primary" data-act="startReview" data-id="${r.id}">复习</button></div>`;}).join(''):'<div class="empty">今日复习已清空，做得好</div>'}</div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>四科学习进度</h2>${S.subjects.map(s=>{let pr=subjectProgress(s.name);return `<div class="subj"><div><span class="n">${s.name}</span> <span style="font-size:11px;color:var(--muted)">${s.desc}</span></div><div style="width:150px"><div class="p" style="text-align:right">${pr.done}/${pr.total} 知识点 · ${pr.pct}%</div><div class="bar"><i style="width:${pr.pct}%;background:${s.color}"></i></div></div></div>`;}).join('')}</div>
+    <div class="card"><h2>当前薄弱知识点 <span class="more" data-act="goto" data-p="kb">去知识库 →</span></h2>${weakPoints().map(x=>`<div class="task"><div class="body"><div class="title">${esc(x.p.name)} <span class="tag ${STATUS_TAG[x.p.status]}">${x.p.status}</span></div><div class="meta">${esc(x.p.chapter)} · 综合掌握度 ${x.m}%</div></div><button class="btn sm" data-act="openPoint" data-id="${x.p.id}">查看</button></div>`).join('')||'<div class="empty">暂无已学知识点</div>'}
+    <div class="note">综合掌握度 = 自评 + 练习正确率 + 主动回忆表现的加权平均，由程序计算，不让 AI 主观判定。</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>最近学习记录</h2><table><tr><th>日期</th><th>内容</th><th>时长</th><th>自评</th></tr>${S.records.slice(-6).reverse().map(r=>`<tr><td>${r.date}</td><td>${esc(r.title)}</td><td>${r.minutes} 分钟</td><td>${r.self?r.self+'/5':'—'}</td></tr>`).join('')}</table></div>`;
+  $('#p-home').innerHTML=h;
+}
+function taskRow(t){
+  let p=t.pointId?pt(t.pointId):null;
+  return `<div class="task ${t.status==='已完成'?'done':''}"><input type="checkbox" ${t.status==='已完成'?'checked':''} data-act="toggleTask" data-id="${t.id}"><div class="body"><div class="title">${esc(t.title)} <span class="tag ${t.source==='AI辅助'?'t-ai':'t-user'}">${t.source}</span></div><div class="meta">${esc(t.subject)} · 预计 ${t.est} 分钟${t.actual?' · 实学 '+t.actual+' 分钟':''}${p?' · '+esc(p.name):''}</div></div>${t.status!=='已完成'?`<button class="btn sm" data-act="logStudy" data-id="${t.id}">记学习</button>`:''}</div>`;
+}
+function pt(id){return S.points.find(p=>p.id===id);}
+
+function renderPlan(){
+  const f=today();
+  let h=`<div class="card"><h2>新增学习任务</h2>
+    <div class="form-row">
+      <input class="f-input" id="nt-title" placeholder="任务名称，如：学习 二叉树遍历" style="flex:2;min-width:200px">
+      <select class="f-input" id="nt-subject">${S.subjects.map(s=>`<option>${s.name}</option>`).join('')}</select>
+      <input class="f-input" id="nt-date" type="date" value="${f}">
+      <input class="f-input" id="nt-est" type="number" value="30" style="width:80px" title="预计分钟">
+      <button class="btn primary" data-act="addTask">添加</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted)">任务来源默认为「用户计划」；AI 辅助任务由复习调度自动生成，调整计划需你确认。</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>任务列表 <span class="more">共 ${S.tasks.length} 项</span></h2>
+  <div class="tabs" id="plan-tabs"><span class="tab on" data-act="planTab" data-v="all">全部</span><span class="tab" data-act="planTab" data-v="今日">今日</span><span class="tab" data-act="planTab" data-v="未完成">未完成</span><span class="tab" data-act="planTab" data-v="已完成">已完成</span></div>
+  <div id="plan-list"></div></div>`;
+  $('#p-plan').innerHTML=h;
+  renderPlanList(window._planFilter||'all');
+}
+function renderPlanList(f){
+  let arr=S.tasks.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(f==='今日')arr=arr.filter(t=>t.date===today());
+  else if(f==='未完成')arr=arr.filter(t=>t.status!=='已完成');
+  else if(f==='已完成')arr=arr.filter(t=>t.status==='已完成');
+  $('#plan-list').innerHTML=arr.length?arr.map(t=>`<div class="task ${t.status==='已完成'?'done':''}"><input type="checkbox" ${t.status==='已完成'?'checked':''} data-act="toggleTask" data-id="${t.id}"><div class="body"><div class="title">${esc(t.title)} <span class="tag ${t.source==='AI辅助'?'t-ai':'t-user'}">${t.source}</span> ${t.status!=='未开始'?`<span class="tag t-gray">${t.status}</span>`:''}</div><div class="meta">${t.date} · ${esc(t.subject)} · 预计 ${t.est} 分钟${t.actual?' · 实学 '+t.actual+' 分钟':''}</div></div><button class="btn sm" data-act="logStudy" data-id="${t.id}">记学习</button><button class="btn sm danger" data-act="delTask" data-id="${t.id}">删</button></div>`).join(''):'<div class="empty">该筛选下暂无任务</div>';
+}
+
+function renderKB(){
+  let sel=window._selPoint||(S.points[0]&&S.points[0].id);
+  let chapters=[...new Set(S.points.map(p=>p.chapter))];
+  let tree=`<div class="tree"><div class="lv1">408 · 数据结构 <span class="tag t-purple" style="background:var(--purple-bg);color:var(--purple)">试点</span></div>`;
+  chapters.forEach(ch=>{let pts=S.points.filter(p=>p.chapter===ch);tree+=`<div class="lv2 on" style="cursor:default;color:var(--ink);font-weight:600">${esc(ch.split('·')[1]||ch)}</div>`;pts.forEach(p=>{tree+=`<div class="lv3 ${p.id===sel?'on':''}" data-act="openPoint" data-id="${p.id}">${esc(p.name)} <span style="color:${p.first?'var(--green)':'var(--muted)'}">●</span></div>`;});});
+  tree+=`<div class="lv1" style="color:var(--muted);font-weight:400;margin-top:14px">数学二 / 英语二 / 政治</div><div class="lv3" style="cursor:default">P1 / P2 阶段建立</div></div>`;
+  let p=pt(sel)||S.points[0];
+  let info=p?`<div class="card"><h2>${esc(p.name)} <span class="tag ${STATUS_TAG[p.status]}">${p.status}</span></h2>
+    <div class="kp-info">
+      <div class="row"><div class="k">所属科目</div><div class="v">${esc(p.subject)}</div></div>
+      <div class="row"><div class="k">所属章节</div><div class="v">${esc(p.chapter)}</div></div>
+      <div class="row"><div class="k">知识点内容</div><div class="v">${esc(p.content)}</div></div>
+      <div class="row"><div class="k">关联知识点</div><div class="v">${p.related.map(id=>{let q=pt(id);return q?`<span class="pill" data-act="openPoint" data-id="${id}" style="cursor:pointer">${esc(q.name)}</span>`:'';}).join('')||'—'}</div></div>
+      <div class="row"><div class="k">首次学习</div><div class="v">${p.first||'未学习'}</div></div>
+      <div class="row"><div class="k">最近学习 / 复习</div><div class="v">${p.last||'—'} / ${p.lastRev||'—'}</div></div>
+      <div class="row"><div class="k">下次复习</div><div class="v">${p.next||'未安排'} ${p.interval?'· 当前间隔 '+p.interval+' 天':''}</div></div>
+      <div class="row"><div class="k">错题记录</div><div class="v">${p.wrongs.length?p.wrongs.length+' 道':'无'}</div></div>
+    </div>
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">综合掌握度（程序根据下列维度计算）</div>
+      <div class="grid g3">
+        <div class="stat"><div class="k">自评</div><div class="v">${p.self||'—'}<small> /5</small></div></div>
+        <div class="stat"><div class="k">练习正确率</div><div class="v">${p.acc||'—'}<small>%</small></div></div>
+        <div class="stat"><div class="k">主动回忆</div><div class="v">${p.recall||'—'}<small>%</small></div></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px">综合掌握度 <b style="color:var(--blue)">${mastery(p)}%</b><div class="bar"><i style="width:${mastery(p)}%;background:var(--blue)"></i></div></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" data-act="quickStudy" data-id="${p.id}">记录学习此知识点</button>
+      ${p.next?`<button class="btn green" data-act="quickReview" data-id="${p.id}">立即复习</button>`:''}
+    </div>
+    <div class="note">学习后会按 1→3→7→14→30 天的固定间隔自动生成复习任务，再根据每次回忆表现动态调整。</div>
+  </div>`:'';
+  $('#p-kb').innerHTML=`<div class="kbwrap">${tree}${info}</div>`;
+}
+
+function renderReview(){
+  const dr=dueReviews(),T=today();
+  const upcoming=S.reviews.filter(r=>r.status==='待复习'&&r.due>T).sort((a,b)=>a.due.localeCompare(b.due));
+  let h=`<div class="grid g2">
+    <div class="card"><h2>今日到期 / 已逾期 <span class="more" style="color:var(--red)">${dr.length} 项</span></h2>
+    ${dr.length?dr.map(r=>{let p=pt(r.pointId);return `<div class="task"><div class="body"><div class="title">${esc(p?p.name:r.pointId)} ${r.due<T?'<span class="tag t-red">逾期 '+(-diffDays(r.due,T))+' 天</span>':'<span class="tag t-amber">今日</span>'}</div><div class="meta">${esc(r.reason)} · 当前间隔 ${r.interval} 天</div></div><button class="btn sm primary" data-act="startReview" data-id="${r.id}">开始复习</button></div>`;}).join(''):'<div class="empty">今日复习已全部完成</div>'}</div>
+    <div class="card"><h2>即将到期</h2>${upcoming.length?upcoming.slice(0,6).map(r=>{let p=pt(r.pointId);return `<div class="task"><div class="body"><div class="title">${esc(p?p.name:r.pointId)}</div><div class="meta">${r.due} · 间隔 ${r.interval} 天</div></div><span class="tag t-gray">${diffDays(r.due,T)} 天后</span></div>`;}).join(''):'<div class="empty">暂无排期</div>'}</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>复习模式说明</h2><div style="font-size:12px;color:var(--muted)">先隐藏答案，由你主动回忆或独立作答 → 提交后展示参考答案与解析 → 记录本次结果（记得 / 模糊 / 忘记）→ 按结果自动安排下次复习。掌握不牢的缩短间隔，稳定掌握的延长间隔。</div></div>`;
+  $('#p-review').innerHTML=h;
+}
+
+function renderWrong(){
+  let h=`<div class="card"><h2>错题列表 <span class="more">共 ${S.wrongs.length} 道</span></h2>
+  ${S.wrongs.length?`<table><tr><th>题目</th><th>关联知识点</th><th>错误原因</th><th>错误次数</th><th>操作</th></tr>${S.wrongs.map(w=>{let p=pt(w.pointId);return `<tr><td style="max-width:340px">${esc(w.q)}</td><td>${p?esc(p.name):'—'}</td><td><span class="tag t-red">${esc(w.reason)}</span></td><td>${w.count}</td><td><button class="btn sm" data-act="retryWrong" data-id="${w.id}">重练</button> <button class="btn sm danger" data-act="delWrong" data-id="${w.id}">删</button></td></tr>`;}).join('')}</table>`:'<div class="empty">暂无错题</div>'}
+  </div>
+  <div class="card" style="margin-top:14px"><h2>手动录入错题 / 真题</h2>
+    <div class="form-row"><input class="f-input" id="nw-q" placeholder="题干内容" style="flex:2;min-width:220px">
+    <select class="f-input" id="nw-point">${S.points.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="form-row"><select class="f-input" id="nw-reason"><option>概念不清楚</option><option>公式或定义记忆错误</option><option>解题思路错误</option><option>知识点混淆</option><option>审题错误</option><option>计算失误</option><option>粗心或其他</option></select>
+    <button class="btn primary" data-act="addWrong">录入错题</button></div>
+  </div>`;
+  $('#p-wrong').innerHTML=h;
+}
+
+function renderReport(){
+  const days=[];for(let i=6;i>=0;i--){let d=dayOffset(-i);days.push({d,m:S.records.filter(r=>r.date===d).reduce((s,r)=>s+(+r.minutes||0),0)});}
+  const max=Math.max(60,...days.map(x=>x.m));
+  let bars=days.map(x=>`<div class="col"><i style="height:${Math.round(x.m/max*100)}%"></i><span>${x.d.slice(5)}</span><span style="color:var(--ink);font-weight:600">${x.m||''}</span></div>`).join('');
+  const learned=S.points.filter(p=>p.first).length,rev=S.reviews.filter(r=>r.status==='已完成').length,avg=Math.round(S.points.filter(p=>p.first).reduce((s,p)=>s+mastery(p),0)/(learned||1));
+  let h=`<div class="grid g4">
+    <div class="stat"><div class="k">已学知识点</div><div class="v">${learned}<small> / ${S.points.length}</small></div></div>
+    <div class="stat"><div class="k">已完成复习</div><div class="v">${rev}<small> 次</small></div></div>
+    <div class="stat"><div class="k">平均掌握度</div><div class="v">${avg}<small>%</small></div></div>
+    <div class="stat"><div class="k">错题数量</div><div class="v">${S.wrongs.length}<small> 道</small></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>近 7 天学习时长（分钟）</h2><div class="mini-bar">${bars}</div></div>
+    <div class="card"><h2>高频错误原因</h2>${(()=>{let m={};S.wrongs.forEach(w=>m[w.reason]=(m[w.reason]||0)+1);let arr=Object.entries(m).sort((a,b)=>b[1]-a[1]);return arr.length?arr.map(([k,v])=>`<div class="subj"><span class="n">${esc(k)}</span><span class="tag t-red">${v} 次</span></div>`).join(''):'<div class="empty">暂无错题统计</div>';})()}</div>
+  </div>
+  <div class="note">所有统计数字均由程序根据学习记录、复习结果与错题实时计算；第一版稳定后，AI 只在此基础之上生成文字总结，不自行编造数据。</div>`;
+  $('#p-report').innerHTML=h;
+}
+
+function renderSettings(){
+  $('#p-settings').innerHTML=`<div class="grid g2">
+    <div class="card"><h2>考试与学习目标</h2>
+      <div class="form-row"><label>初试日期</label><input class="f-input" id="set-exam" type="date" value="${S.settings.examDate}"></div>
+      <div class="form-row"><label>每日目标（分钟）</label><input class="f-input" id="set-goal" type="number" value="${S.settings.dailyGoal}" style="width:90px"></div>
+      <button class="btn primary" data-act="saveSettings">保存设置</button>
+    </div>
+    <div class="card"><h2>数据备份</h2>
+      <div style="font-size:12px;color:var(--muted)">所有学习数据保存在本机浏览器 localStorage。建议定期导出 JSON 备份，备考一年多的记录比代码更值钱。</div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" data-act="export">导出 JSON 备份</button>
+        <button class="btn" data-act="import">导入备份</button>
+        <button class="btn danger" data-act="reset">重置为演示数据</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>关于本版本</h2><div style="font-size:12px;color:var(--muted)">阶段 1 · 纯前端 + localStorage 最小闭环，用于验证「会不会真用」。闭环：制定计划 → 学习并记录 → 自动生成复习 → 主动回忆 → 记录结果 → 调整间隔 → 真实统计。后端持久化（Spring Boot + MySQL）与 AI 问答将在阶段 2、3 接入。</div></div>`;
+}
+
+/* ============ 交互 ============ */
+document.addEventListener('click',e=>{
+  let el=e.target.closest('[data-act],[data-p]');
+  if(!el)return;
+  if(el.dataset.p&&!el.dataset.act){document.querySelectorAll('#nav a').forEach(a=>a.classList.remove('on'));el.classList.add('on');render();return;}
+  const act=el.dataset.act,id=el.dataset.id;
+  switch(act){
+    case 'goto':{let nav=document.querySelector(`#nav a[data-p="${el.dataset.p}"]`);nav.click();break;}
+    case 'toggleTask':{
+      let t=S.tasks.find(x=>x.id===id);
+      if(t.status==='已完成'){t.status='未开始';save();render();}
+      else logStudyModal(t);
+      break;
+    }
+    case 'logStudy':logStudyModal(S.tasks.find(x=>x.id===id));break;
+    case 'delTask':S.tasks=S.tasks.filter(x=>x.id!==id);save();render();toast('已删除任务');break;
+    case 'addTask':{
+      let title=$('#nt-title').value.trim();if(!title){toast('请填任务名称');return;}
+      S.tasks.push({id:uid(),title,subject:$('#nt-subject').value,date:$('#nt-date').value||today(),est:+$('#nt-est').value||30,status:'未开始',source:'用户计划',confirmed:true,actual:0});
+      save();render();toast('已添加任务');break;
+    }
+    case 'planTab':{
+      document.querySelectorAll('#plan-tabs .tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+      window._planFilter=el.dataset.v;renderPlanList(el.dataset.v);break;
+    }
+    case 'openPoint':{
+      window._selPoint=id;
+      let nav=document.querySelector('#nav a[data-p="kb"]');nav.click();break;
+    }
+    case 'quickStudy':{
+      let p=pt(id);
+      logStudyModal({id:'',title:'学习：'+p.name,subject:p.subject,pointId:p.id,est:30,actual:0,status:'未开始'},true);break;
+    }
+    case 'quickReview':{
+      let r=S.reviews.find(x=>x.pointId===id&&x.status==='待复习');
+      if(r)startReviewModal(r);else{let p=pt(id);toast('该知识点暂无到期复习，可先记录学习');}break;
+    }
+    case 'startReview':{
+      let r=S.reviews.find(x=>x.id===id);if(r)startReviewModal(r);break;
+    }
+    case 'addWrong':{
+      let q=$('#nw-q').value.trim();if(!q){toast('请填题干');return;}
+      let pid=$('#nw-point').value,reason=$('#nw-reason').value;
+      S.wrongs.unshift({id:uid(),pointId:pid,q,reason,time:today(),count:1,retried:false});
+      save();render();toast('已录入错题');break;
+    }
+    case 'delWrong':S.wrongs=S.wrongs.filter(x=>x.id!==id);save();render();toast('已删除错题');break;
+    case 'retryWrong':{
+      let w=S.wrongs.find(x=>x.id===id);let p=pt(w.pointId);
+      openModal(`<h3>错题重练</h3><div style="font-size:13px;margin-bottom:12px">${esc(w.q)}</div>
+        <div class="review-mode"><div style="color:var(--muted);font-size:12px;margin-bottom:6px">先自己作答，再展开参考答案</div>
+        <button class="btn sm" data-act="showAns" data-id="${w.id}">显示参考答案 / 解析</button>
+        <div id="ansbox"></div></div>
+        <div class="foot"><button class="btn" data-act="close">关闭</button></div>`);
+      break;
+    }
+    case 'showAns':{
+      let w=S.wrongs.find(x=>x.id===id);let p=pt(w.pointId);
+      $('#ansbox').innerHTML=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>参考内容：</b>${p?esc(p.content):'（请对照教材/真题核对）'}</div>
+        <div style="margin-top:10px"><button class="btn sm green" data-act="wrong mastered" data-id="${w.id}">这次掌握了，移出错题本</button> <button class="btn sm" data-act="wrong again" data-id="${w.id}">仍错，错误次数 +1</button></div>`;
+      break;
+    }
+    case 'wrong mastered':S.wrongs=S.wrongs.filter(x=>x.id!==id);save();closeModal();render();toast('已移出错题本');break;
+    case 'wrong again':{let w=S.wrongs.find(x=>x.id===id);w.count++;w.time=today();save();closeModal();render();toast('已记录，继续攻克');break;}
+    case 'saveSettings':{
+      S.settings.examDate=$('#set-exam').value||S.settings.examDate;
+      S.settings.dailyGoal=+$('#set-goal').value||120;save();render();toast('设置已保存');break;
+    }
+    case 'export':{
+      let blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+      let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='考研学习数据备份_'+today()+'.json';a.click();
+      toast('已导出备份');break;
+    }
+    case 'import':$('#importFile').click();break;
+    case 'reset':{
+      if(confirm('确定重置为演示数据？当前本地数据将被覆盖（建议先导出备份）。')){S=seed();save();render();toast('已重置为演示数据');}break;
+    }
+    case 'close':closeModal();break;
+  }
+});
+$('#importFile').addEventListener('change',function(){
+  if(!this.files[0])return;
+  let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.points||!d.tasks)throw 0;S=d;save();render();toast('导入成功');}catch(e){toast('文件格式不正确');}};r.readAsText(this.files[0]);this.value='';
+});
+$('#mask').addEventListener('click',e=>{if(e.target===$('#mask'))closeModal();});
+
+function logStudyModal(t,standalone){
+  let p=t.pointId?pt(t.pointId):null;
+  openModal(`<h3>${standalone?'记录学习':'完成任务并记录学习'}</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${esc(t.title)}</div>
+    <div class="form-row"><label>实际学习时长</label><input class="f-input" id="ls-min" type="number" value="${t.est||30}" style="width:90px"><span>分钟</span></div>
+    <div class="form-row"><label>自我评价</label><select class="f-input" id="ls-self"><option value="5">5 · 完全掌握</option><option value="4" selected>4 · 比较清楚</option><option value="3">3 · 似懂非懂</option><option value="2">2 · 较模糊</option><option value="1">1 · 没弄懂</option></select></div>
+    ${p?`<div class="form-row"><label>练习正确率</label><input class="f-input" id="ls-acc" type="number" value="${p.acc||70}" style="width:80px"><span>%</span> <label>主动回忆</label><input class="f-input" id="ls-recall" type="number" value="${p.recall||70}" style="width:80px"><span>%</span></div>`:''}
+    <div class="form-row"><label>学习小结（选填）</label></div>
+    <input class="f-input" id="ls-note" placeholder="如：弄懂了头结点作用" style="width:100%">
+    <div class="foot"><button class="btn" data-act="close">取消</button><button class="btn primary" data-act="confirmStudy" data-id="${t.id}" data-standalone="${standalone?1:0}" data-point="${p?p.id:''}">保存并自动排复习</button></div>`);
+}
+document.addEventListener('click',e=>{
+  let el=e.target.closest('[data-act="confirmStudy"]');if(!el)return;
+  let mins=+$('#ls-min').value||0,self=+$('#ls-self').value,note=$('#ls-note').value.trim();
+  let pid=el.dataset.point,t=pid?null:S.tasks.find(x=>x.id===el.dataset.id);
+  let title=t?t.title:(pt(pid)?'学习：'+pt(pid).name:'学习记录');
+  if(t){t.status='已完成';t.actual=mins;}
+  S.records.push({id:uid(),date:today(),pointId:pid||'',title,minutes:mins,self});
+  if(pid){
+    let p=pt(pid);p.self=self;p.first=p.first||today();p.last=today();
+    let acc=+$('#ls-acc').value;if(!isNaN(acc))p.acc=Math.max(0,Math.min(100,acc));
+    let rec=+$('#ls-recall').value;if(!isNaN(rec))p.recall=Math.max(0,Math.min(100,rec));
+    // 首次学习生成第 1 天复习任务
+    let ex=S.reviews.find(r=>r.pointId===pid&&r.status==='待复习');
+    if(!ex){let iv=1;S.reviews.push({id:uid(),pointId:pid,due:dayOffset(iv),reason:'学习后第 1 天首次复习',status:'待复习',result:'',at:'',interval:iv,ease:p.ease});p.next=dayOffset(iv);p.interval=iv;}
+    p.status=statusOf(p);
+  }
+  save();closeModal();render();toast('已记录学习'+(pid?'，并自动安排复习':''));
+});
+
+function startReviewModal(r){
+  window._curReview=r;
+  let p=pt(r.pointId);
+  openModal(`<h3>主动回忆 · ${esc(p?p.name:'复习')}</h3>
+    <div class="review-mode">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${esc(r.reason)} · 间隔 ${r.interval} 天</div>
+      <div style="font-weight:600;margin-bottom:6px">先不看答案，试着回忆这个知识点：</div>
+      <button class="btn sm" data-act="revealAns">显示参考答案</button>
+      <div id="rev-ans"></div>
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:var(--muted)">本次回忆表现如何？系统据此调整下次复习间隔：</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn green" data-act="submitReview" data-id="${r.id}" data-res="记得">记得（延长间隔）</button>
+      <button class="btn" data-act="submitReview" data-id="${r.id}" data-res="模糊">模糊（保持间隔）</button>
+      <button class="btn danger" data-act="submitReview" data-id="${r.id}" data-res="忘记">忘记（1 天后重来）</button>
+    </div>
+    <div class="foot"><button class="btn" data-act="close">稍后再说</button></div>`);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-act="revealAns"]')){
+    let r=window._curReview;$('#rev-ans').innerHTML=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px">${r?esc(pt(r.pointId).content):''}</div>`;
+  }
+  let el=e.target.closest('[data-act="submitReview"]');if(!el)return;
+  let r=S.reviews.find(x=>x.id===el.dataset.id),res=el.dataset.res;
+  let iv=nextInterval(r.interval,res),due=dayOffset(iv);
+  r.status='已完成';r.result=res;r.at=today();r.nextDue=due;
+  let p=pt(r.pointId);
+  if(p){p.lastRev=today();p.interval=iv;p.next=due;
+    if(res==='记得'){p.recall=Math.min(100,(p.recall||60)+10);p.acc=Math.min(100,(p.acc||60)+8);}
+    else if(res==='模糊'){p.recall=Math.max(0,(p.recall||60)-5);}
+    else{p.recall=30;p.acc=Math.max(0,(p.acc||50)-15);p.self=Math.max(1,(p.self||3)-1);}
+    p.status=statusOf(p);
+  }
+  // 生成下一次复习任务
+  S.reviews.push({id:uid(),pointId:r.pointId,due,reason:`复习「${res}」后 ${iv} 天再复习`,status:'待复习',result:'',at:'',interval:iv,ease:r.ease});
+  S.records.push({id:uid(),date:today(),pointId:r.pointId,title:'复习：'+(p?p.name:r.pointId),minutes:10,self:res==='记得'?5:res==='模糊'?3:1});
+  save();closeModal();render();toast(`已记录「${res}」，下次复习 ${due}`);
+});
+render();
+</script>
+</body>
+</html>
