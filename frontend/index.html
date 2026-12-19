@@ -348,9 +348,16 @@ async function boot(){
     let res=await api('/state');
     if(res&&res.code===0&&res.data&&Array.isArray(res.data.points)&&res.data.points.length){
       S=res.data;serverOk=true;
+      // 自愈：服务端若被旧版假数据污染（点数过少或科目不足四科），自动用权威种子重建并回写
+      const subjN=new Set(S.points.map(p=>p.subject)).size;
+      if(S.points.length<20||subjN<4){
+        S=JSON.parse(JSON.stringify(window.CANONICAL_SEED||seed()));
+        api('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).catch(()=>{});
+      }
     }else if(res&&res.code===0){
       // 服务端有连接但为空：用权威种子初始化并回写
-      S=(window.CANONICAL_SEED||seed());serverOk=true;pushState();
+      S=(window.CANONICAL_SEED||seed());serverOk=true;
+      api('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).catch(()=>{});
     }
   }catch(e){/* 后端未启动，走本地兜底 */}
   if(serverOk){

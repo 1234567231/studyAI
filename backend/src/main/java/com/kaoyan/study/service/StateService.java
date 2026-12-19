@@ -23,6 +23,26 @@ public class StateService {
     private final AppStateMapper mapper;
     private final ObjectMapper om = new ObjectMapper();
 
+    /**
+     * 数据守卫：知识点框架是程序发布的权威内容（四科、百余条），绝不允许被
+     * 旧版本前端的 8 条兜底假数据覆盖。历史上曾因旧页面回写导致数据库被
+     * 冲成 8 条纯 408 数据，用户知识库只剩数据结构。这里在写库前拦截。
+     */
+    private void guard(JsonNode payload) {
+        JsonNode points = payload.get("points");
+        if (points == null || !points.isArray() || points.size() < 20) {
+            throw new BizException("拒绝保存：知识点数量异常（少于20条），疑似旧版缓存数据");
+        }
+        java.util.Set<String> subjects = new java.util.HashSet<>();
+        for (JsonNode p : points) {
+            JsonNode s = p.get("subject");
+            if (s != null && s.isTextual()) subjects.add(s.asText());
+        }
+        if (subjects.size() < 4) {
+            throw new BizException("拒绝保存：知识点科目不足四科，疑似旧版缓存数据");
+        }
+    }
+
     /** 读取状态；库里没有返回 null（前端据此用本地种子初始化并回写） */
     public JsonNode load() {
         AppState s = mapper.selectOne(new LambdaQueryWrapper<AppState>().eq(AppState::getStateKey, KEY));
@@ -34,9 +54,10 @@ public class StateService {
         }
     }
 
-    /** 覆盖保存状态（完整快照） */
+    /** 覆盖保存状态（完整快照）。守护：拒绝旧版兜底假数据污染权威知识点框架 */
     public void save(JsonNode payload) {
         if (payload == null) throw new BizException("状态内容为空");
+        guard(payload);
         String json = payload.toString();
         AppState s = mapper.selectOne(new LambdaQueryWrapper<AppState>().eq(AppState::getStateKey, KEY));
         if (s == null) {
