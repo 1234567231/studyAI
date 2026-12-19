@@ -310,7 +310,7 @@ function seed(){
     if(m>0) records.push({id:uid(),date:d,pointId:'',title:'日常学习记录',minutes:m,self:4});
   });
   return {settings:{examDate:'2027-12-25',dailyGoal:120},
-    subjects:[{name:'数学二',desc:'高数 + 线代（不考概率论）',color:'#5b9bd8'},{name:'英语二',desc:'真题精读 + 词汇',color:'#7fc49a'},{name:'政治',desc:'后期接入',color:'#a99bdc'},{name:'408',desc:'数据结构试点',color:'#e79bb4'}],
+    subjects:[{name:'数学二',desc:'高数 + 线代（不考概率论）',color:'#5b9bd8'},{name:'英语二',desc:'真题精读 + 词汇',color:'#7fc49a'},{name:'政治',desc:'马原/毛中特/史纲/思修/时政',color:'#a99bdc'},{name:'408',desc:'数据结构/组成原理/OS/计网',color:'#e79bb4'}],
     points,tasks,reviews,wrongs,records,quiz:[]};
 }
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||seed();}catch(e){S=seed();}
@@ -378,7 +378,7 @@ function render(){
   $('#cd-date').textContent='初试日 '+S.settings.examDate;
   $('#cd-bar').style.width=Math.max(4,Math.min(100,Math.round((1-cd/400)*100)))+'%';
   const p=$('#nav a.on').dataset.p;
-  const titles={home:['今日工作台',prettyDate(today())],plan:['学习计划','长期 / 月 / 周 / 日计划与每日任务'],kb:['知识库','408 数据结构试点 · 知识点独立档案'],review:['复习中心','今日到期 / 逾期复习 · 主动回忆模式'],wrong:['错题本','记录错误原因，安排重练'],ai:['AI 助手','结合当前学习上下文讲解、出题、分析错题'],report:['学习报告','所有数字由程序根据真实记录计算'],settings:['设置与备份','考试日期、目标时长与数据备份']};
+  const titles={home:['今日工作台',prettyDate(today())],plan:['学习计划','长期 / 月 / 周 / 日计划与每日任务'],kb:['知识库','四科知识点框架 · 独立档案与掌握度'],review:['复习中心','今日到期 / 逾期复习 · 主动回忆模式'],wrong:['错题本','记录错误原因，安排重练'],ai:['AI 助手','结合当前学习上下文讲解、出题、分析错题'],report:['学习报告','所有数字由程序根据真实记录计算'],settings:['设置与备份','考试日期、目标时长与数据备份']};
   $('#ptitle').textContent=titles[p][0];$('#psub').textContent=titles[p][1];
   document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
   $('#p-'+p).classList.add('on');
@@ -420,7 +420,7 @@ function renderHome(){
       <div class="heat">${(()=>{let cells='';for(let i=29;i>=0;i--){let d=dayOffset(-i),lv=heatLevel(dayMinutes(d));cells+=`<div class="cell" style="background:${HEAT[lv]}" title="${d} · ${dayMinutes(d)} 分钟"></div>`;}return cells;})()}</div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:10px"><span>30 天前</span><span>浅 → 深表示当天学习时长</span><span>今天</span></div>
     </div>
-    <div class="card"><h2>408 知识树点亮 <span class="more" data-act="goto" data-p="kb">进入知识库 →</span></h2>
+    <div class="card"><h2>知识点点亮 <span class="more" data-act="goto" data-p="kb">进入知识库 →</span></h2>
       <div class="tree-dots">${S.points.map(p=>`<div class="tree-node ${nodeCls(p)}" data-act="openPoint" data-id="${p.id}" title="${esc(p.name)} · ${p.status}">${esc(p.name)}</div>`).join('')}</div>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:14px"><span>已点亮 <b style="color:var(--blue)">${lit} / ${S.points.length}</b></span><span style="color:var(--muted)">掌握度越高颜色越深</span></div>
       <div class="bar"><i style="width:${Math.round(lit/S.points.length*100)}%"></i></div>
@@ -454,10 +454,19 @@ function renderPlanList(f){
 
 function renderKB(){
   let sel=window._selPoint||(S.points[0]&&S.points[0].id);
-  let chapters=[...new Set(S.points.map(p=>p.chapter))];
-  let tree=`<div class="tree"><div class="lv1">408 · 数据结构 <span class="tag t-ai">试点</span></div>`;
-  chapters.forEach(ch=>{let pts=S.points.filter(p=>p.chapter===ch);tree+=`<div class="lv2">${esc(ch.split('·')[1]||ch)}</div>`;pts.forEach(p=>{tree+=`<div class="lv3 ${p.id===sel?'on':''}" data-act="openPoint" data-id="${p.id}">${esc(p.name)} <span style="color:${p.first?'var(--green-d)':'var(--muted)'}">●</span></div>`;});});
-  tree+=`<div class="lv1" style="color:var(--muted);font-weight:400;margin-top:14px">数学二 / 英语二 / 政治</div><div class="lv3" style="cursor:default">后续阶段建立</div></div>`;
+  const SUBJ_ORDER=['数学二','英语二','政治','408'];
+  let tree=`<div class="tree">`;
+  SUBJ_ORDER.forEach(subj=>{
+    let sp=S.points.filter(p=>p.subject===subj);
+    if(!sp.length)return;
+    let learned=sp.filter(p=>p.first).length;
+    tree+=`<div class="lv1">${esc(subj)} <span class="tag">${learned}/${sp.length}</span></div>`;
+    [...new Set(sp.map(p=>p.chapter))].forEach(ch=>{
+      tree+=`<div class="lv2">${esc(ch.split('·').pop()||ch)}</div>`;
+      sp.filter(p=>p.chapter===ch).forEach(p=>{tree+=`<div class="lv3 ${p.id===sel?'on':''}" data-act="openPoint" data-id="${p.id}">${esc(p.name)} <span style="color:${p.first?'var(--green-d)':'var(--muted)'}">●</span></div>`;});
+    });
+  });
+  tree+=`</div>`;
   let p=pt(sel)||S.points[0];
   let info=p?`<div class="card"><h2>${esc(p.name)} <span class="tag ${STATUS_TAG[p.status]}">${p.status}</span></h2>
     <div class="kp-info">
@@ -468,7 +477,7 @@ function renderKB(){
       <div class="row"><div class="k">首次学习</div><div class="v">${p.first||'未学习'}</div></div>
       <div class="row"><div class="k">最近学习 / 复习</div><div class="v">${p.last||'—'} / ${p.lastRev||'—'}</div></div>
       <div class="row"><div class="k">下次复习</div><div class="v">${p.next||'未安排'}${p.interval?' · 当前间隔 '+p.interval+' 天':''}</div></div>
-      <div class="row"><div class="k">错题记录</div><div class="v">${p.wrongs.length?p.wrongs.length+' 道':'无'}</div></div>
+      <div class="row"><div class="k">错题记录</div><div class="v">${(p.wrongs||[]).length?(p.wrongs||[]).length+' 道':'无'}</div></div>
     </div>
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">综合掌握度（程序加权计算，非 AI 主观判定）</div>
@@ -676,7 +685,7 @@ function renderSettings(){
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="export">导出 JSON 备份</button><button class="btn" data-act="import">从备份恢复</button><button class="btn danger" data-act="reset">重置为演示数据</button></div>
       <div style="font-size:11px;color:var(--muted);margin-top:10px">恢复会覆盖当前全部数据（含服务端数据库），操作不可撤销，请先导出备份。</div>
       <input type="file" id="importFile" accept="application/json" style="display:none"></div>
-  </div><div class="card" style="margin-top:16px"><h2>关于本版本</h2><div style="font-size:12px;color:var(--muted)">第一版 MVP（阶段 4）：八页面闭环 · Spring Boot + 文件库持久化 · 日/周/月程序统计 · AI 助手（讲解/出题/错题分析/报告总结，Key 只在服务端）· 浅蓝配色与深浅色切换。科目 22408，408 数据结构试点。</div></div>`;
+  </div><div class="card" style="margin-top:16px"><h2>关于本版本</h2><div style="font-size:12px;color:var(--muted)">第一版 MVP（阶段 4）：八页面闭环 · Spring Boot + 文件库持久化 · 日/周/月程序统计 · AI 助手（讲解/出题/错题分析/报告总结，Key 只在服务端）· 浅蓝配色与深浅色切换。科目 22408，已铺四科知识点框架。</div></div>`;
 }
 
 /* 交互 */

@@ -23,6 +23,7 @@ application-secret.yml
 *.pem
 
 # 运行时数据（个人学习数据绝不入库）
+backup/
 *.log
 logs/
 data/*.db
